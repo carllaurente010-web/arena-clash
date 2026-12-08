@@ -1,0 +1,1007 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,user-scalable=no">
+<title>Arena Clash</title>
+<style>
+body{margin:0;background:#0b0b14;display:flex;justify-content:center;align-items:center;height:100vh;overflow:hidden}
+canvas{height:100vh;max-width:100vw;aspect-ratio:480/800;touch-action:none;user-select:none;-webkit-user-select:none}
+</style></head><body>
+<canvas id="c" width="480" height="800"></canvas>
+<script>
+
+const cv=document.getElementById('c'),g=cv.getContext('2d');
+const W=480,H=800,AH=690,RY1=330,RY2=360,BR=[120,360];
+const RC={c:'#8fa3b5',r:'#ff9d2e',e:'#c24cff',l:'#ffe14a'},RN={c:'Common',r:'Rare',e:'Epic',l:'Legendary'};
+const SK={n:2,hp:50,d:25,e:'💀',sz:8,sp:90,rg:18,r:.9,noair:1};
+const CARDS=[
+{n:'Skeletons',e:'💀',c:1,rar:'c',hp:60,d:32,r:.9,rg:18,sp:90,cnt:4,sz:8,noair:1,info:'Swarm of 4 fast bones'},
+{n:'Goblins',e:'👺',c:2,rar:'c',hp:100,d:48,r:.8,rg:20,sp:85,cnt:3,noair:1,info:'3 quick stabbers'},
+{n:'Archers',e:'🏹',c:3,rar:'c',hp:140,d:34,r:1,rg:110,sp:55,cnt:2,info:'Ranged pair, hit air'},
+{n:'Knight',e:'⚔️',c:3,rar:'c',hp:650,d:78,r:1.1,rg:22,sp:50,cnt:1,noair:1,info:'Solid all-round tank'},
+{n:'Barbarians',e:'🪓',c:5,rar:'c',hp:320,d:60,r:1.3,rg:20,sp:52,cnt:4,noair:1,info:'Squad of 4 brawlers'},
+{n:'Valkyrie',e:'🔱',c:4,rar:'r',hp:900,d:75,r:1.3,rg:24,sp:50,cnt:1,spl:42,noair:1,info:'Spins to hit all around'},
+{n:'Musketeer',e:'🔫',c:4,rar:'r',hp:380,d:105,r:1.1,rg:130,sp:50,cnt:1,info:'Long range sharpshooter'},
+{n:'Wizard',e:'🧙',c:5,rar:'r',hp:340,d:110,r:1.4,rg:100,sp:50,cnt:1,spl:38,col:'#f60',info:'Fire splash damage'},
+{n:'Giant',e:'🗿',c:5,rar:'r',hp:1900,d:100,r:1.5,rg:24,sp:35,cnt:1,bo:1,noair:1,sz:17,info:'Only attacks buildings'},
+{n:'Hog Rider',e:'🐗',c:4,rar:'r',hp:800,d:95,r:1.4,rg:22,sp:100,cnt:1,bo:1,jump:1,noair:1,sz:13,info:'Leaps the river!'},
+{n:'Baby Dragon',e:'🐲',c:4,rar:'e',hp:720,d:70,r:1.5,rg:70,sp:60,cnt:1,fly:1,spl:36,sz:14,col:'#f80',info:'Flying splash'},
+{n:'Balloon',e:'🎈',c:5,rar:'e',hp:1000,d:200,r:2,rg:18,sp:45,cnt:1,fly:1,bo:1,noair:1,sz:15,info:'Flies to bomb towers'},
+{n:'Prince',e:'🤴',c:5,rar:'e',hp:1000,d:110,r:1.4,rg:24,sp:50,cnt:1,charge:1,noair:1,sz:13,info:'Charges for double hit'},
+{n:'P.E.K.K.A',e:'🤖',c:7,rar:'e',hp:2200,d:330,r:1.8,rg:24,sp:42,cnt:1,noair:1,sz:16,info:'Heavy armored bruiser'},
+{n:'Cannon',e:'💣',c:3,rar:'c',hp:600,d:70,r:.8,rg:130,sp:0,cnt:1,bld:1,life:25,noair:1,sz:14,info:'Defensive building'},
+{n:'Fireball',e:'🔥',c:4,rar:'r',spell:1,proj:1,d:325,rad:60,info:'Big blast, weak on towers'},
+{n:'Arrows',e:'🌧️',c:3,rar:'c',spell:1,d:140,rad:85,info:'Wide cheap volley'},
+{n:'Zap',e:'⚡',c:2,rar:'c',spell:1,d:85,rad:55,stun:.7,info:'Small dmg + stun'},
+{n:'Mega Knight',e:'🦾',c:7,rar:'l',hp:2000,d:130,r:1.7,rg:26,sp:45,cnt:1,spl:55,noair:1,sz:17,info:'Smashes everything near'},
+{n:'Bats',e:'🦇',c:2,rar:'c',hp:40,d:25,r:.7,rg:18,sp:110,cnt:5,fly:1,sz:8,info:'Fast flying swarm'},
+{n:'Minions',e:'😈',c:3,rar:'c',hp:120,d:45,r:1,rg:30,sp:85,cnt:3,fly:1,sz:10,info:'Flying trio'},
+{n:'Bomber',e:'💥',c:3,rar:'c',hp:130,d:100,r:1.8,rg:100,sp:50,cnt:1,spl:28,noair:1,col:'#222',info:'Splash bombs, ground only'},
+{n:'Ice Spirit',e:'🧊',c:1,rar:'c',hp:90,d:40,r:1,rg:18,sp:100,cnt:1,spl:40,hs:.8,sz:9,info:'Freezes what it hits'},
+{n:'Electro Wizard',e:'🔌',c:4,rar:'r',hp:420,d:70,r:.9,rg:90,sp:55,cnt:1,hs:.4,col:'#6cf',info:'Stuns with every zap'},
+{n:'Royal Giant',e:'🛡️',c:6,rar:'r',hp:2000,d:120,r:1.7,rg:110,sp:35,cnt:1,bo:1,noair:1,sz:17,info:'Cannon fire at range'},
+{n:'Battle Ram',e:'🐏',c:4,rar:'r',hp:700,d:140,r:1,rg:18,sp:60,cnt:1,bo:1,charge:1,noair:1,sz:14,info:'Charges buildings'},
+{n:'Golem',e:'🪨',c:8,rar:'e',hp:3000,d:130,r:2.5,rg:24,sp:30,cnt:1,bo:1,noair:1,sz:20,death:{n:2,hp:500,d:50,e:'🪨',sz:11,sp:40,rg:20,r:1.3,noair:1},info:'Splits into Golemites'},
+{n:'Lava Hound',e:'🌋',c:7,rar:'l',hp:2400,d:40,r:1.3,rg:20,sp:35,cnt:1,fly:1,bo:1,noair:1,sz:18,death:{n:6,hp:80,d:30,e:'🔥',sz:8,sp:80,rg:18,r:.8,fly:1},info:'Bursts into 6 pups'},
+{n:'Witch',e:'🧙‍♀️',c:5,rar:'e',hp:500,d:60,r:1.1,rg:90,sp:50,cnt:1,spl:30,summon:{...SK,every:5,n:3},info:'Summons skeletons'},
+{n:'Tombstone',e:'🪦',c:3,rar:'r',hp:500,d:0,r:9,rg:0,sp:0,cnt:1,bld:1,life:30,sz:13,summon:{...SK,every:3.5,n:1},info:'Spawns skeletons'},
+{n:'Inferno Tower',e:'🗼',c:5,rar:'r',hp:800,d:22,r:.4,rg:125,sp:0,cnt:1,bld:1,life:30,sz:14,ramp:1,col:'#f50',info:'Beam grows stronger'},
+{n:'Sparky',e:'🔋',c:6,rar:'l',hp:1000,d:900,r:4,rg:110,sp:40,cnt:1,spl:30,noair:1,sz:13,col:'#4df',info:'Huge slow blast'},
+{n:'Giant Skeleton',e:'☠️',c:6,rar:'e',hp:2000,d:130,r:1.5,rg:24,sp:45,cnt:1,noair:1,sz:16,boom:{rad:62,d:450},info:'Drops a bomb on death'},
+{n:'Lightning',e:'🌩️',c:6,rar:'e',spell:1,k:'bolt',d:480,rad:90,stun:.5,info:'Strikes 3 toughest foes'},
+{n:'Rocket',e:'🚀',c:6,rar:'r',spell:1,proj:1,d:720,rad:42,info:'Massive single blast'},
+{n:'Poison',e:'☣️',c:4,rar:'e',spell:1,k:'poison',d:85,rad:72,dur:8,info:'Damage cloud for 8s'},
+{n:'Rage',e:'😤',c:2,rar:'e',spell:1,k:'rage',d:0,rad:85,dur:6,info:'Allies move+attack faster'},
+{n:'Freeze',e:'❄️',c:4,rar:'e',spell:1,d:40,rad:72,stun:3.5,info:'Freezes everything'},
+{n:'Miner',e:'⛏️',c:3,rar:'l',hp:600,d:60,r:1.2,rg:20,sp:60,cnt:1,noair:1,any:1,info:'Digs in anywhere'},
+{n:'Dark Prince',e:'🐴',c:4,rar:'e',hp:800,d:70,r:1.3,rg:22,sp:55,cnt:1,charge:1,spl:36,noair:1,sz:13,info:'Charging splash rider'},
+{n:'Skeleton Army',e:'🦴',c:3,rar:'e',hp:60,d:32,r:.9,rg:18,sp:90,cnt:12,sz:7,noair:1,info:'A horde of 12'},
+{n:'Fire Spirits',e:'🧨',c:2,rar:'c',hp:60,d:60,r:1,rg:18,sp:100,cnt:3,spl:28,sz:8,info:'Burning splash trio'},
+{n:'Goblin Barrel',e:'🛢️',c:3,rar:'r',hp:100,d:48,r:.8,rg:20,sp:85,cnt:3,noair:1,any:1,info:'Goblins land anywhere'},
+{n:'Mini P.E.K.K.A',e:'🦄',c:4,rar:'r',hp:750,d:260,r:1.6,rg:22,sp:70,cnt:1,noair:1,sz:12,info:'Fast heavy hitter'},
+{n:'Bowler',e:'🎳',c:5,rar:'e',hp:1100,d:120,r:2,rg:90,sp:45,cnt:1,spl:40,noair:1,sz:14,col:'#559',info:'Rolls splash boulders'},
+{n:'Ice Golem',e:'⛄',c:2,rar:'r',hp:600,d:30,r:2.5,rg:20,sp:40,cnt:1,bo:1,noair:1,sz:13,boom:{rad:55,d:40,stun:1.2},info:'Freezes foes on death'},
+{n:'Royal Recruits',e:'🪖',c:7,rar:'c',hp:250,d:50,r:1,rg:20,sp:55,cnt:6,sz:9,noair:1,info:'Six shielded soldiers'},
+{n:'Flying Machine',e:'✈️',c:4,rar:'r',hp:450,d:90,r:1.1,rg:110,sp:65,cnt:1,fly:1,sz:13,info:'Ranged air support'},
+{n:'Zappies',e:'🔦',c:4,rar:'r',hp:160,d:35,r:1,rg:90,sp:55,cnt:3,hs:.5,col:'#6cf',info:'Trio that stuns on hit'},
+{n:'Hunter',e:'🎯',c:4,rar:'r',hp:500,d:55,r:.9,rg:70,sp:55,cnt:1,info:'Close-range shotgun'},
+{n:'Night Witch',e:'🌙',c:4,rar:'e',hp:700,d:60,r:1.2,rg:22,sp:50,cnt:1,noair:1,summon:{n:2,hp:35,d:20,e:'🦇',sz:8,sp:100,rg:18,r:.7,fly:1,every:6},info:'Summons bats'},
+{n:'Ice Wizard',e:'🥶',c:3,rar:'l',hp:400,d:50,r:1.3,rg:90,sp:50,cnt:1,spl:28,hs:1,info:'Freezing splash'},
+{n:'Princess',e:'👸',c:3,rar:'l',hp:220,d:55,r:2,rg:160,sp:50,cnt:1,spl:28,col:'#fc6',info:'Huge range splash'},
+{n:'Lumberjack',e:'🪵',c:4,rar:'l',hp:900,d:120,r:.8,rg:20,sp:70,cnt:1,noair:1,info:'Fast heavy hitter'},
+{n:'Bandit',e:'🥷',c:3,rar:'l',hp:650,d:90,r:1,rg:20,sp:70,cnt:1,charge:1,noair:1,info:'Dashes in for double hits'},
+{n:'Magic Archer',e:'🧝',c:4,rar:'l',hp:400,d:80,r:1.1,rg:140,sp:55,cnt:1,info:'Very long range shots'},
+{n:'Fisherman',e:'🎣',c:3,rar:'l',hp:700,d:80,r:1.3,rg:80,sp:55,cnt:1,noair:1,info:'Hooks from afar'},
+{n:'Electro Dragon',e:'🐉',c:5,rar:'e',hp:800,d:80,r:1.4,rg:70,sp:60,cnt:1,fly:1,spl:30,hs:.5,sz:14,col:'#6cf',info:'Chain-stun flyer'},
+{n:'Inferno Dragon',e:'🦖',c:4,rar:'e',hp:700,d:30,r:.4,rg:60,sp:55,cnt:1,fly:1,ramp:1,sz:14,col:'#f50',info:'Beam ramps up'},
+{n:'Skeleton Dragons',e:'🦕',c:4,rar:'c',hp:150,d:55,r:1.2,rg:60,sp:60,cnt:2,fly:1,spl:25,sz:10,info:'Twin flying splash'},
+{n:'Elite Barbarians',e:'💪',c:6,rar:'c',hp:700,d:140,r:1.4,rg:20,sp:95,cnt:2,noair:1,info:'Fast brutal duo'},
+{n:'Royal Hogs',e:'🐖',c:5,rar:'r',hp:250,d:50,r:1.2,rg:20,sp:100,cnt:4,bo:1,jump:1,noair:1,sz:10,info:'4 river-jumping hogs'},
+{n:'Wall Breakers',e:'🧱',c:2,rar:'e',hp:80,d:250,r:1,rg:18,sp:110,cnt:2,bo:1,noair:1,sz:8,info:'Fast tower demolishers'},
+{n:'Goblin Giant',e:'🦍',c:6,rar:'e',hp:2000,d:100,r:1.6,rg:24,sp:35,cnt:1,bo:1,noair:1,sz:17,info:'Hits buildings hard'},
+{n:'Elixir Golem',e:'🧪',c:3,rar:'r',hp:1300,d:80,r:1.4,rg:24,sp:35,cnt:1,bo:1,noair:1,sz:15,death:{n:2,hp:250,d:40,e:'🧪',sz:9,sp:60,rg:18,r:1,noair:1},info:'Splits into blobs'},
+{n:'Rune Giant',e:'🧿',c:4,rar:'e',hp:1500,d:90,r:1.4,rg:24,sp:40,cnt:1,bo:1,noair:1,sz:16,hs:.4,info:'Stuns what it hits'},
+{n:'Cannon Cart',e:'🛒',c:5,rar:'e',hp:900,d:120,r:1,rg:110,sp:55,cnt:1,noair:1,sz:14,info:'Mobile cannon'},
+{n:'Ram Rider',e:'🏇',c:5,rar:'l',hp:1300,d:110,r:1,rg:22,sp:60,cnt:1,bo:1,charge:1,noair:1,sz:16,info:'Charges buildings'},
+{n:'Mighty Miner',e:'⚒️',c:4,rar:'l',hp:1200,d:40,r:.4,rg:20,sp:60,cnt:1,ramp:1,noair:1,any:1,sz:13,info:'Digs anywhere, ramps up'},
+{n:'Golden Knight',e:'🏅',c:4,rar:'l',hp:800,d:90,r:.9,rg:22,sp:65,cnt:1,charge:1,noair:1,info:'Dashing duelist'},
+{n:'Skeleton King',e:'🦷',c:4,rar:'l',hp:1500,d:90,r:1.4,rg:22,sp:45,cnt:1,noair:1,sz:14,summon:{...SK,every:6,n:2},info:'Raises a skeleton guard'},
+{n:'Archer Queen',e:'🦸',c:5,rar:'l',hp:1000,d:120,r:1,rg:120,sp:55,cnt:1,info:'Elite long-range hero'},
+{n:'Monk',e:'🧘',c:5,rar:'l',hp:1500,d:80,r:1.2,rg:22,sp:50,cnt:1,noair:1,sz:14,info:'Sturdy martial artist'},
+{n:'Phoenix',e:'🦅',c:4,rar:'l',hp:700,d:90,r:1,rg:22,sp:70,cnt:1,fly:1,sz:14,boom:{rad:45,d:120},info:'Bursts into flame'},
+{n:'Goblin Machine',e:'⚙️',c:5,rar:'r',hp:1100,d:70,r:.9,rg:20,sp:50,cnt:1,noair:1,sz:14,info:'Armored brawler'},
+{n:'Suspicious Bush',e:'🌿',c:2,rar:'r',hp:300,d:40,r:1,rg:20,sp:45,cnt:1,noair:1,any:1,info:'Pops up anywhere'},
+{n:'Firecracker',e:'🎆',c:3,rar:'c',hp:100,d:35,r:1.2,rg:130,sp:60,cnt:1,spl:25,col:'#f55',info:'Explosive long shots'},
+{n:'Dart Goblin',e:'🥏',c:3,rar:'c',hp:130,d:30,r:.6,rg:110,sp:85,cnt:1,info:'Rapid-fire blowgun'},
+{n:'Spear Goblins',e:'🔪',c:2,rar:'c',hp:60,d:30,r:1,rg:90,sp:80,cnt:3,sz:9,info:'3 throwers'},
+{n:'Rascals',e:'😜',c:5,rar:'c',hp:1100,d:60,r:1.5,rg:22,sp:50,cnt:1,noair:1,sz:14,summon:{n:2,hp:100,d:40,e:'😛',sz:9,sp:60,rg:90,r:1,every:8},info:'Boss with sling kids'},
+{n:'Guards',e:'💂',c:3,rar:'e',hp:80,d:45,r:1,rg:20,sp:60,cnt:3,noair:1,sz:9,info:'Shielded trio'},
+{n:'Cannoneer',e:'🔭',c:4,rar:'e',hp:700,d:140,r:1.5,rg:120,sp:45,cnt:1,noair:1,sz:13,info:'Heavy ranged blasts'},
+{n:'Giant Snowball',e:'☃️',c:2,rar:'c',spell:1,d:80,rad:60,stun:.9,info:'Chills and chips'},
+{n:'Earthquake',e:'🌍',c:3,rar:'r',spell:1,d:140,rad:100,info:'Big wide quake'},
+{n:'Tornado',e:'🌪️',c:3,rar:'e',spell:1,d:40,rad:90,stun:.8,info:'Wide stun burst'},
+{n:'Goblin Curse',e:'🧌',c:2,rar:'r',spell:1,k:'poison',d:70,rad:70,dur:6,info:'Short toxic cloud'}];
+const TH=[{n:'Green Meadow',a:'#4f9a3f',b:'#58a846',w:'#3b86d0',w2:'#8cc8f5',t:'🌲'},
+{n:'Sunny Desert',a:'#d9b46a',b:'#e2c07a',w:'#2ea6a0',w2:'#8fe0d8',t:'🌵'},
+{n:'Frozen Peak',a:'#c9e4f2',b:'#d8eefa',w:'#4d73bd',w2:'#9bb8e8',t:'🎄'},
+{n:'Lava Pit',a:'#5a3a3a',b:'#684646',w:'#e8501c',w2:'#ffc04d',t:'🌋'},
+{n:'Spooky Swamp',a:'#4a5f3a',b:'#53693f',w:'#566b2b',w2:'#a2b85a',t:'🌳'},
+{n:'Candy Land',a:'#f7b6d4',b:'#fbc8de',w:'#a974e8',w2:'#d9b8ff',t:'🍭'},
+{n:'Space Station',a:'#2b2f5c',b:'#343a70',w:'#0d0f2a',w2:'#5662c9',t:'🛰️'},
+{n:'Royal Arena',a:'#8bb06a',b:'#94ba72',w:'#2d7ed8',w2:'#9fd0ff',t:'🏰'}];
+const MODES=[{n:'Classic',d:'3 min • double elixir finale',em:1,rw:1,t:180},{n:'Double Elixir',d:'Elixir flows 2x all match',em:2,rw:1.2,t:180},{n:'Triple Rush',d:'Elixir 3x — pure chaos',em:3,rw:1.2,t:150},{n:'Sudden Death',d:'First tower down wins',em:1.3,rw:1.3,t:180,sd:1},{n:'Boss Raid',d:'Topple a giant boss king',em:1,rw:2,t:240,boss:1},{n:'Practice',d:'Passive enemy • no rewards • 6x elixir',em:6,rw:0,t:300,prac:1},{n:'Survival',d:'Endless waves • survive as long as you can',em:1.2,rw:0,t:9999,surv:1}];
+const CH={wood:{n:'Wooden',e:'📦',col:'#a0703a',g:[30,70],cp:5,pn:.08,w:[70,30,0,0]},silver:{n:'Silver',e:'🪙',col:'#b8c4cc',g:[80,160],cp:12,pn:.18,w:[55,35,10,0]},gold:{n:'Golden',e:'🏆',col:'#ffc933',g:[200,360],cp:25,pn:.35,w:[40,38,18,4]},magic:{n:'Magic',e:'🔮',col:'#c26bff',g:[500,800],cp:60,pn:.6,w:[25,40,28,7]}};
+const CPN=[2,4,8,15,25,40,60,90,130];
+const QS=[{k:'win',t:'Win 3 battles',n:3,r:150},{k:'play',t:'Deploy 40 cards',n:40,r:100},{k:'tower',t:'Destroy 8 towers',n:8,r:120},{k:'spell',t:'Cast 8 spells',n:8,r:100},{k:'three',t:'Win with 3 crowns',n:1,r:220},{k:'dmg',t:'Deal 15000 damage',n:15000,r:150},{k:'don',t:'Donate 10 cards to clan',n:10,r:120},{k:'war',t:'Do a clan war attack',n:1,r:150},{k:'trade',t:'Complete 3 market trades',n:3,r:120}];
+const kl=()=>Math.min(14,1+Math.floor(SAVE.xp/120));
+const ACH=[{t:'Reach 300 trophies',f:()=>SAVE.tro>=300,r:200},{t:'Reach 700 trophies',f:()=>SAVE.tro>=700,r:400,ch:'silver'},{t:'Reach 1200 trophies',f:()=>SAVE.tro>=1200,r:700,ch:'gold'},{t:'Unlock 15 cards',f:()=>SAVE.un.length>=15,r:300},{t:'Unlock 30 cards',f:()=>SAVE.un.length>=30,r:800,ch:'gold'},{t:'Reach King Level 5',f:()=>kl()>=5,r:300},{t:'Win 10 battles',f:()=>SAVE.wins>=10,r:250},{t:'Win 3 crowns 5 times',f:()=>SAVE.three>=5,r:400,ch:'silver'},{t:'Join a clan',f:()=>SAVE.clan.id>=0,r:150},{t:'Win a clan war',f:()=>(SAVE.warWins||0)>=1,r:500,ch:'gold'},{t:'Reach top 100 players',f:()=>SAVE.world&&rankOf()<=100,r:400,ch:'silver'},{t:'Earn 1000 gold on the market',f:()=>SAVE.mk&&SAVE.mk.earned>=1000,r:300,ch:'silver'}];
+function defSave(){return{gold:300,tro:0,xp:0,lv:{},cp:{},un:[0,1,2,3,6,8,14,15],deck:[0,1,2,3,6,8,14,15],diff:1,mode:0,mute:false,music:true,fx:true,wins:0,games:0,three:0,chests:['wood',null,null,null],q:{day:'',p:{},c:{}},ach:{},shop:{day:'',offers:[],gift:0},autoUp:true,autoDeck:false,farmMax:10,world:null,clan:{id:-1,role:0,chat:[],don:0,req:null,pend:-1,wars:[]},war:null,warCool:0,warWins:0,mk:null,autoSave:true,bakMin:5,login:{last:'',streak:0},road:{},hist:[],stat:{dmg:0,dep:0,spc:0,tow:0},decks:[null,null,null,null,null],slot:0,mast:{},title:'Rookie',pass:{pts:0,c:{},p:{},prem:0},spin:{day:'',tok:0},daily:{day:''},album:{c:{}},wk:{wk:-1,p:{},c:{}},best:{surv:0},evo:{},cg:{day:'',p:{},d:{},cc:0},fr:{list:[],gift:{day:'',sent:{}}},tour:{st:0,rd:0,opps:[]},tourWins:0,bun:{day:'',b:{}},emo:{own:['😀','😎','👍','🔥','😂','😭'],eq:['😀','😎','👍','🔥','😂','😭']},skin:{own:['classic'],eq:'classic'},arena:-1,mine:{lv:1,last:Date.now(),st:0},style:1,pres:0,inbox:[],mem:{day:'',left:3,best:99},kingc:{}}}
+let SAVE=(function(){let d=defSave(),tp=k=>{try{let s=JSON.parse(localStorage.getItem(k));return s&&s.deck?s:null}catch(e){return null}},s=tp('arenaclash5');
+ if(!s){try{for(let b of(JSON.parse(localStorage.getItem('arenaclash5_baks'))||[])){s=tp('arenaclash5_bak_'+b.t);if(s)break}}catch(e){}}
+ if(s)Object.assign(d,s);return d})();
+let SV={last:Date.now(),bakT:Date.now(),t:0,flash:0};
+function save(){try{let s=JSON.stringify(SAVE);localStorage.setItem('arenaclash5',s);SV.last=Date.now()}catch(e){toast&&toast('Save failed – storage full?')}}
+const lvl=i=>SAVE.lv[i]||1,mul=l=>Math.pow(1.1,l-1),upCost=l=>l*l*40+60;
+let AF={on:false,n:0,g0:0,w0:0,sum:null};
+function qd(){let d=new Date().toDateString();if(SAVE.q.day!=d)SAVE.q={day:d,p:{},c:{}}}
+function qadd(k,n){qd();n=(n===undefined?1:n);SAVE.q.p[k]=(SAVE.q.p[k]||0)+n;try{wqd();SAVE.wk.p[k]=(SAVE.wk.p[k]||0)+n;cgAdd(k,n)}catch(e){}}
+function shopDay(){let d=new Date().toDateString();if(SAVE.shop.day!=d){let h=0;for(let i=0;i<d.length;i++)h=(h*31+d.charCodeAt(i))>>>0;
+ let r=()=>{h=(h*1664525+1013904223)>>>0;return h/4294967296},of=[];
+ while(of.length<3){let i=Math.floor(r()*CARDS.length);if(!of.some(o=>o.id==i)){let q=CARDS[i].rar,cnt={c:30,r:8,e:2,l:1}[q],pr={c:5,r:25,e:150,l:800}[q];of.push({id:i,cnt,price:cnt*pr,bought:0})}}
+ SAVE.shop={day:d,offers:of,gift:0};save()}}
+function giveChest(t){let i=SAVE.chests.indexOf(null);if(i<0)return false;SAVE.chests[i]=t;return true}
+let REV=null;
+function openChest(i,quiet){let type=SAVE.chests[i];if(!type)return;let C=CH[type];SAVE.chests[i]=null;
+ let gold=C.g[0]+Math.floor(Math.random()*(C.g[1]-C.g[0]));SAVE.gold+=gold;let items={},nw=[],un=SAVE.un;
+ const pick=pool=>{let ws=pool.map(id=>C.w['crel'.indexOf(CARDS[id].rar)]),tot=ws.reduce((a,b)=>a+b,0);if(tot<=0){return pool[Math.random()*pool.length|0]}let r=Math.random()*tot;for(let k=0;k<pool.length;k++){r-=ws[k];if(r<=0)return pool[k]}return pool[0]};
+ for(let k=0;k<C.cp;k++){let id=pick(un);items[id]=(items[id]||0)+1;SAVE.cp[id]=(SAVE.cp[id]||0)+1}
+ if(Math.random()<C.pn){let lk=CARDS.map((_,i)=>i).filter(i=>!un.includes(i));if(lk.length){let id=pick(lk);un.push(id);items[id]=(items[id]||0)+1;nw.push(id)}}
+ REV={type,gold,items:Object.keys(items).map(k=>({id:+k,n:items[k],nw:nw.includes(+k)}))};save();if(quiet)return;go('reveal');snd(600,.3,'triangle',.06);snd(900,.4,'triangle',.05)}
+function autoUpgrade(){let n=0,again=true;while(again){again=false;let order=SAVE.un.slice().sort((a,b)=>(SAVE.deck.includes(b)?1:0)-(SAVE.deck.includes(a)?1:0));
+ for(let id of order){let l=lvl(id);if(l>=10)continue;let need=CPN[l-1],cost=upCost(l);if((SAVE.cp[id]||0)>=need&&SAVE.gold>=cost){SAVE.cp[id]-=need;SAVE.gold-=cost;SAVE.lv[id]=l+1;n++;again=true}}}return n}
+function autoDeck(){let un=SAVE.un.slice(),sc=id=>{let c=CARDS[id],m=mul(lvl(id)),p=c.spell?(c.d*(c.rad||60)/20+(c.stun?40:0)):(c.hp*c.cnt+c.d*c.cnt*8);return p*m/c.c+({c:0,r:20,e:40,l:60}[c.rar])};
+ un.sort((a,b)=>sc(b)-sc(a));let d=[];const add=id=>{if(id!==undefined&&!d.includes(id)&&d.length<8)d.push(id)};
+ add(un.find(i=>CARDS[i].spell&&CARDS[i].k!='rage'&&CARDS[i].c<=4));add(un.find(i=>CARDS[i].bo&&!CARDS[i].spell));
+ add(un.find(i=>!CARDS[i].noair&&!CARDS[i].spell&&!CARDS[i].bld&&CARDS[i].rg>=60));add(un.find(i=>CARDS[i].c<=2&&!CARDS[i].spell));add(un.find(i=>CARDS[i].bld));
+ for(let i of un){if(d.length>=8)break;let tot=d.reduce((a,x)=>a+CARDS[x].c,0)+CARDS[i].c;if(!d.includes(i)&&tot/(d.length+1)<=4.6&&!(CARDS[i].k=='rage'))add(i)}
+ for(let i of un)add(i);SAVE.deck=d;save()}
+function housekeep(){let o=0;for(let i=0;i<4;i++)if(SAVE.chests[i]){openChest(i,true);o++}
+ qd();QS.forEach(q=>{if((SAVE.q.p[q.k]||0)>=q.n&&!SAVE.q.c[q.k]){SAVE.q.c[q.k]=1;SAVE.gold+=q.r}});
+ ACH.forEach((a,i)=>{if(!SAVE.ach[i]&&a.f()){SAVE.ach[i]=1;SAVE.gold+=a.r;if(a.ch)giveChest(a.ch)}});
+ try{claimAllFree()}catch(e){}if(SAVE.mk)autoTrade(1);let up=SAVE.autoUp?autoUpgrade():0;if(SAVE.mk)autoTrade(2);if(SAVE.deck.length<8||SAVE.autoDeck)autoDeck();save();return{o,up}}
+let AC;function snd(f,d,t,v){if(SAVE.mute)return;try{AC=AC||new(window.AudioContext||window.webkitAudioContext)();let o=AC.createOscillator(),n=AC.createGain();o.type=t||'square';o.frequency.value=f;n.gain.setValueAtTime(v||.04,AC.currentTime);n.gain.exponentialRampToValueAtTime(.001,AC.currentTime+(d||.08));o.connect(n);n.connect(AC.destination);o.start();o.stop(AC.currentTime+(d||.08))}catch(e){}}
+let mstep=0,musT=null;
+function startMusic(){if(musT||typeof setInterval=='undefined')return;musT=setInterval(()=>{if(SAVE.mute||!SAVE.music||scr!='battle'||!S||S.paused||S.over||S.speed>1)return;
+ let n=[0,2,4,2,5,4,2,1,0,3,5,3,7,5,3,2][mstep%16],sc=[0,2,4,7,9,12,14,16];mstep++;snd(110*Math.pow(2,sc[n%8]/12+1),.22,'triangle',.011);if(mstep%4==0)snd(55,.3,'sine',.02)},210)}
+function shuffle(a){a=a.slice();for(let i=a.length-1;i>0;i--){let j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a}
+function rnd(a){return a[Math.random()*a.length|0]}
+function RR(x,y,w,h,r,f,s,lw){g.beginPath();g.moveTo(x+r,y);g.arcTo(x+w,y,x+w,y+h,r);g.arcTo(x+w,y+h,x,y+h,r);g.arcTo(x,y+h,x,y,r);g.arcTo(x,y,x+w,y,r);g.closePath();if(f){g.fillStyle=f;g.fill()}if(s){g.strokeStyle=s;g.lineWidth=lw||2;g.stroke()}}
+function T(s,x,y,sz,col,al,b){g.font=(b===false?'':'bold ')+sz+'px sans-serif';g.fillStyle=col||'#fff';g.textAlign=al||'center';g.textBaseline='middle';g.fillText(s,x,y)}
+let scr='home',S=null,BT=[],P={x:0,y:0,drag:false,down:false,mv:0},BG=null,sel=-1,mt=0,scy=0,scMax=0,OY=0,inSc=false,CL=null,tst={s:'',t:0};
+const SCROLLS={cards:1,quests:1,shop:1,clan:1,ranks:1,market:1,saves:1,pass:1,road:1,stats:1,profile:1,hub:1,friends:1,cosmetics:1,wiki:1,inbox:1,album:1};
+function go(s){scr=s;scy=0;scMax=0;if(s!='cards')sel=-1;if(s=='clan'||s=='ranks'){try{catchUp()}catch(e){}}if(s=='market'){try{mkCatch()}catch(e){}}}
+function toast(s){tst={s,t:2.2}}
+function btn(x,y,w,h,label,f,col,sz){BT.push({x,y:inSc?y+OY:y,w,h,f,cl:inSc?CL:null});RR(x,y+4,w,h,12,'rgba(0,0,0,.4)');RR(x,y,w,h,12,col||'#f5a623','#fff',3);T(label,x+w/2,y+h/2,sz||22)}
+function hbox(x,y,w,h,f){BT.push({x,y:inSc?y+OY:y,w,h,f,cl:inSc?CL:null})}
+function hitBT(x,y){for(let i=BT.length-1;i>=0;i--){let b=BT[i];if(x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h){if(b.cl&&(y<b.cl[0]||y>b.cl[1]))continue;b.f();snd(520,.05);return true}}return false}
+function theme(){let a=SAVE.arena;if(a>=0&&SAVE.tro>=a*300)return TH[a];return TH[Math.min(7,SAVE.tro/300|0)]}
+
+function tower(x,y,side,king,lv){let m=mul(lv),b=king?2400:1400;return{x,y,side,tw:1,king,lv,hp:b*m,max:b*m,d:(king?70:60)*m,r:king?1:.8,rg:155,sz:king?26:20,cd:0,active:!king,e:king?'👑':'🏰',ranged:1,fl:0,stun:0,atk:0}}
+function mkBG(th){BG=document.createElement('canvas');BG.width=W;BG.height=AH;let b=BG.getContext('2d');
+ for(let y=0;y<AH;y+=30)for(let x=0;x<W;x+=30){b.fillStyle=((x+y)/30)%2?th.a:th.b;b.fillRect(x,y,30,30)}
+ b.fillStyle='rgba(255,0,0,.07)';b.fillRect(0,0,W,RY1);b.fillStyle='rgba(0,80,255,.07)';b.fillRect(0,RY2,W,AH-RY2);
+ b.font='26px serif';b.textAlign='center';b.textBaseline='middle';for(let y=30;y<AH;y+=64){if(y>RY1-30&&y<RY2+30)continue;b.fillText(th.t,12,y);b.fillText(th.t,468,y+20)}
+ b.fillStyle=th.w;b.fillRect(0,RY1,W,RY2-RY1);
+ for(let x of BR){b.fillStyle='#6b4a28';b.fillRect(x-32,RY1-3,64,RY2-RY1+6);for(let i=0;i<8;i++){b.fillStyle=i%2?'#a77b46':'#b88a52';b.fillRect(x-32+i*8,RY1-3,7,RY2-RY1+6)}b.fillStyle='#4a331a';b.fillRect(x-34,RY1-3,3,RY2-RY1+6);b.fillRect(x+31,RY1-3,3,RY2-RY1+6)}
+ b.strokeStyle='rgba(255,255,255,.18)';b.lineWidth=2;b.setLineDash([8,8]);b.beginPath();b.moveTo(0,AH/2);b.lineTo(W,AH/2);b.stroke();b.setLineDash([])}
+function startBattle(auto,opt){opt=opt||{};
+ if(SAVE.deck.length<8){if(AF.on)autoDeck();else{toast('Your deck needs 8 cards!');go('cards');return}}
+ let th=theme(),dif=SAVE.diff,md=MODES[SAVE.mode],plv=kl(),alv=Math.max(1,Math.min(14,plv+dif-1+(SAVE.tro/500|0)));
+ if(opt.war){let ps=WD().players,l=SAVE.war.opp.map(i=>ps[i].p);alv=Math.max(1,Math.round(l.reduce((a,b)=>a+b,0)/Math.max(1,l.length)*.6));md=MODES[0]}
+ if(opt.tour){alv=Math.max(1,Math.round(opt.tour.p*.6)+SAVE.tour.rd);md=MODES[0]}
+ if(opt.friendly){alv=Math.max(1,Math.round(opt.friendly.p*.6));md=MODES[0]}
+ let dk=shuffle(SAVE.deck);mkBG(th);
+ S={u:[],pr:[],fx:[],pt:[],ft:[],zn:[],dc:[],sk:0,el:5,ael:5,t:md.t,ot:false,over:false,paused:false,hand:dk.slice(0,4),q:dk.slice(4),pc:0,ac:0,aiT:4,dif,alv,md,
+ adeck:shuffle(CARDS.map((_,i)=>i).filter(i=>CARDS[i].k!='rage')).slice(0,8),ban:{t:2.5,s:md.n.toUpperCase()+'!'},emo:null,emoMenu:false,warn:0,time:0,th,x2:false,dealt:0,dep:0,spc:0,smk:0,zm:0,
+ auto:!!auto,speed:AF.on?3:1,autoT:1.5,daily:!!opt.daily,mod:opt.daily?dailyMod():null,war:!!opt.war,friendly:opt.friendly||null,foe:opt.war?WD().clans[SAVE.war.en].n:(opt.friendly?opt.friendly.n:(opt.tour?opt.tour.n:'')),tour:!!opt.tour,
+ tw:[tower(110,160,'a',0,alv),tower(370,160,'a',0,alv),tower(240,70,'a',1,alv),tower(110,530,'p',0,plv),tower(370,530,'p',0,plv),tower(240,620,'p',1,plv)]};
+ if(opt.war)S.ban={t:2.5,s:'CLAN WAR!'};if(opt.tour)S.ban={t:2.5,s:'TOURNAMENT vs '+opt.tour.n};if(opt.daily)S.ban={t:3,s:'⚡ '+S.mod.n.toUpperCase()};if(opt.friendly)S.ban={t:2.5,s:'FRIENDLY vs '+opt.friendly.n};
+ if(md.boss){let k=S.tw[2];k.hp=k.max=k.max*3.5;k.d*=1.5;k.sz=32;k.e='👹';k.active=true}
+ {let sk=SKINS.find(s=>s.id==SAVE.skin.eq)||SKINS[0];for(let t of S.tw){if(t.side=='p')t.e=t.king?sk.k:sk.p;if(t.side=='a'&&md.surv){t.inv=1;t.hp=t.max=999999}}}
+ S.u=S.tw.slice();go('battle');sel=-1;snd(330,.2,'triangle');snd(440,.3,'triangle');startMusic();
+ if(SAVE.games==0&&!auto&&!opt.war)S.ban={t:5,s:'Tap a card, then your side!'};if(auto&&!opt.war&&!opt.friendly)S.ban={t:2.5,s:AF.on?'AUTO-FARM':'AUTO PLAY ON'}}
+function spawn(c,x,y,side,lv){let m=mul(lv),MD=S.mod||{};if(MD.cnt)c={...c,cnt:c.cnt+MD.cnt};
+ for(let i=0;i<c.cnt;i++){let a=i/c.cnt*6.28+Math.random()*.5,o=c.cnt>1?(c.cnt>6?24:14):0,ux=x+Math.cos(a)*o,uy=y+Math.sin(a)*o;
+  S.u.push({x:ux,y:uy,side,hp:c.hp*m*(MD.hp||1)*(S.evo||1),max:c.hp*m*(MD.hp||1)*(S.evo||1),d:c.d*m*(MD.d||1)*(S.evo||1),r:c.r,rg:c.rg,sp:c.sp*(MD.sp||1),bo:c.bo,fly:c.fly,spl:c.spl,noair:c.noair,jump:c.jump,charge:c.charge,bld:c.bld,life:c.life,col:c.col,hs:c.hs,ramp:c.ramp,death:c.death,boom:c.boom,noatk:c.d<=0,
+  sm:c.summon?{...c.summon,t:c.summon.every}:null,ranged:c.rg>=60,sz:c.sz||11,e:c.e,cd:.3,dep:.55,crossed:!!(c.jump||c.fly)||(side=='p'?uy<RY1-2:uy>RY2+2),ph:Math.random()*6,chg:0,fl:0,atk:0,stun:0,lv,rage:0,rp:0})}}
+function enemies(side,x,y,r){return S.u.filter(o=>o.side!=side&&!o.dead&&o.hp>0&&Math.hypot(o.x-x,o.y-y)<r+o.sz*.6)}
+function castSpell(c,side,x,y,lv){let m=mul(lv),d=c.d*m,k=c.k,col=c.stun?'#9ef':(c.n=='Fireball'||c.n=='Rocket'?'#f70':'#9cf');
+ if(k=='bolt'){let t=enemies(side,x,y,c.rad).sort((a,b)=>b.hp-a.hp).slice(0,3);for(let o of t){S.fx.push({k:'bolt',x:o.x+(Math.random()-.5)*30,y:o.y-220,x2:o.x,y2:o.y,t:.35,mt:.35});hurt(o,o.tw?d*.35:d);o.stun=Math.max(o.stun,c.stun)}
+  S.fx.push({k:'ring',x,y,r:c.rad,t:.3,mt:.3,c:'#ff6'});S.sk=Math.max(S.sk,8);snd(1200,.3,'sawtooth',.05);return}
+ if(k=='poison'||k=='rage'){S.zn.push({k,x,y,r:c.rad,t:c.dur,mt:c.dur,d:d,side,acc:0});S.fx.push({k:'ring',x,y,r:c.rad,t:.4,mt:.4,c:k=='rage'?'#c4f':'#7c3'});snd(k=='rage'?700:300,.3,'triangle',.05);return}
+ S.fx.push({k:'ring',x,y,r:c.rad,t:.45,mt:.45,c:col});
+ for(let o of enemies(side,x,y,c.rad)){hurt(o,o.tw?d*.35:d);if(c.stun)o.stun=Math.max(o.stun,c.stun)}
+ for(let i=0;i<14;i++)S.pt.push({x,y,vx:(Math.random()-.5)*160,vy:(Math.random()-.5)*160,t:.5,mt:.5,c:c.stun?'#aef':'#fa3',s:3+Math.random()*3});
+ if(c.proj){S.sk=Math.max(S.sk,c.n=='Rocket'?14:8);S.dc.push({x,y,r:c.rad*.8,t:12})}snd(c.stun?900:140,.25,'sawtooth',.06)}
+function play(side,id,x,y,lv){let c=CARDS[id];if(side=='p')trackUse(id);if(side=='p'){c.spell?S.spc++:S.dep++}
+ if(c.spell){if(c.proj){let k=S.tw[side=='p'?5:2];S.pr.push({x:k.x,y:k.y,tx:x,ty:y,sp:c.n=='Rocket'?330:420,spell:c,side,lv,col:'#f70',r:7})}else castSpell(c,side,x,y,lv)}
+ else{S.evo=(side=='p'&&SAVE.evo[id])?1.25:1;spawn(c,x,y,side,lv);S.evo=1;S.fx.push({k:'ring',x,y,r:24,t:.35,mt:.35,c:'#fff'});for(let i=0;i<6;i++)S.pt.push({x,y,vx:(Math.random()-.5)*80,vy:-Math.random()*40,t:.4,mt:.4,c:'#cba',s:3});snd(side=='p'?500:300,.1,'triangle')}}
+function hurt(t,a){if(t.hp<=0||t.dead||t.inv)return;t.hp-=a;t.fl=.12;if(t.tw)t.active=true;if(t.side=='a')S.dealt+=a;
+ if(SAVE.fx)S.ft.push({x:t.x+(Math.random()-.5)*14,y:t.y-t.sz-6,t:.7,s:Math.round(a),c:t.side=='p'?'#ff7777':'#ffffff'});if(t.hp<=0)die(t)}
+function boom(t){let b=t.boom,d=b.d*mul(t.lv);S.fx.push({k:'ring',x:t.x,y:t.y,r:b.rad,t:.5,mt:.5,c:b.stun?'#9ef':'#f93'});S.sk=Math.max(S.sk,b.stun?2:8);if(!b.stun)S.dc.push({x:t.x,y:t.y,r:b.rad*.6,t:8});for(let o of enemies(t.side,t.x,t.y,b.rad)){hurt(o,o.tw?d*.35:d);if(b.stun)o.stun=Math.max(o.stun,b.stun)}}
+function die(t){if(t.dead)return;t.dead=1;
+ for(let i=0;i<(t.tw?30:10);i++)S.pt.push({x:t.x,y:t.y,vx:(Math.random()-.5)*(t.tw?260:120),vy:(Math.random()-.8)*(t.tw?260:120),t:.9,mt:.9,c:rnd(['#999','#654','#fa3','#ddd']),s:3+Math.random()*(t.tw?6:3)});
+ if(!t.tw){if(t.death)spawn({...t.death,cnt:t.death.n},t.x,t.y,t.side,t.lv);if(t.boom)boom(t);snd(220,.1,'square',.02);return}
+ S.sk=14;snd(80,.5,'sawtooth',.08);if(t.side=='a')S.pc++;else S.ac++;
+ S.fx.push({k:'ring',x:t.x,y:t.y,r:70,t:.6,mt:.6,c:'#fc3'});S.dc.push({x:t.x,y:t.y,r:t.sz,t:30});
+ if(t.king)end(t.side=='a');
+ else{let k=S.tw.find(o=>o.king&&o.side==t.side);if(!k.active){k.active=true;S.fx.push({k:'ring',x:k.x,y:k.y,r:60,t:.5,mt:.5,c:'#fff'})}
+  if(S.md.sd||S.ot)end(t.side=='a'?true:false)}}
+function dist(a,b){return Math.hypot(a.x-b.x,a.y-b.y)-a.sz*.5-b.sz*.5}
+function applyHit(side,tgt,d,spl,hs){
+ if(spl){S.fx.push({k:'ring',x:tgt.x,y:tgt.y,r:spl,t:.25,mt:.25,c:'rgba(255,200,80,1)'});
+  for(let o of enemies(side,tgt.x,tgt.y,spl)){hurt(o,d);if(hs&&!o.tw)o.stun=Math.max(o.stun,hs)}}
+ else{hurt(tgt,d);if(hs&&!tgt.tw)tgt.stun=Math.max(tgt.stun,hs)}}
+function attack(u,t){u.cd=u.r;u.atk=.18;let d=u.d;
+ if(u.ramp){u.rp=(u.lt===t)?Math.min(u.rp+1,14):0;u.lt=t;d=u.d*(1+u.rp*.55)}
+ if(u.charge&&u.chg>2){d*=2;S.fx.push({k:'ring',x:t.x,y:t.y,r:30,t:.3,mt:.3,c:'#fd3'})}u.chg=0;
+ if(u.noatk)return;
+ if(u.ranged||u.tw){S.pr.push({x:u.x,y:u.y-6,tgt:t,tx:t.x,ty:t.y,d,sp:u.tw?430:330,side:u.side,spl:u.spl,hs:u.hs,col:u.col||(u.tw?'#fff':'#ffe066'),r:u.ramp?2.5:3,trail:u.spl?1:0});if(u.tw)snd(700,.04,'square',.015)}
+ else{S.fx.push({k:'slash',x:t.x,y:t.y,t:.15,mt:.15});applyHit(u.side,t,d,u.spl,u.hs);snd(180,.05,'square',.02)}}
+function bridgePt(u){let b=BR.reduce((a,c)=>Math.abs(c-u.x)<Math.abs(a-u.x)?c:a),p=u.side=='p';return Math.abs(u.x-b)<14?{x:b,y:p?RY1-24:RY2+24}:{x:b,y:p?RY2+18:RY1-18}}
+function updUnit(u,dt){
+ u.fl=Math.max(0,u.fl-dt);u.atk=Math.max(0,u.atk-dt);u.rage=Math.max(0,u.rage-dt);
+ if(u.dep>0){u.dep-=dt;return}
+ if(u.stun>0){u.stun-=dt;return}
+ let k=u.rage>0?1.35:1;u.cd-=dt*k;u.ph+=dt*u.sp*.12;
+ if(u.bld){u.hp-=u.max/u.life*dt;if(u.hp<=0){die(u);return}}
+ if(u.sm){u.sm.t-=dt*k;if(u.sm.t<=0){u.sm.t=u.sm.every;spawn({...u.sm,cnt:u.sm.n},u.x+(Math.random()-.5)*12,u.y+(u.side=='p'?-16:16),u.side,u.lv)}}
+ let foes=S.u.filter(o=>o.side!=u.side&&!o.dead&&o.hp>0),tgt=null,best=1e9;
+ if(u.noatk&&u.sp==0)return;
+ for(let o of foes){
+  if(u.noair&&o.fly)continue;
+  if(u.bo&&!(o.tw||o.bld))continue;
+  if(!u.fly&&!u.crossed&&!u.ranged&&!o.fly&&(o.y<RY1)!=(u.y<RY1))continue;
+  let d=dist(u,o);if(d<150&&d<best){best=d;tgt=o}}
+ if(!tgt&&u.crossed&&u.sp>0){for(let o of foes){if(!o.tw)continue;let d=dist(u,o);if(d<best){best=d;tgt=o}}}
+ let mv=null;
+ if(tgt){if(best<=u.rg){if(u.cd<=0)attack(u,tgt);u.chg=0}else if(u.sp>0)mv=tgt}
+ else if(!u.crossed&&u.sp>0)mv=bridgePt(u);
+ if(mv&&!u.fly&&!u.crossed&&(mv.y<RY1)!=(u.y<RY1)&&mv.y>0)mv=bridgePt(u);
+ if(mv){let dx=mv.x-u.x,dy=mv.y-u.y,l=Math.hypot(dx,dy)||1,sp=u.sp*k;if(u.charge){u.chg+=dt;if(u.chg>2)sp*=2}
+  u.x+=dx/l*sp*dt;u.y+=dy/l*sp*dt}
+ if(!u.fly&&!u.crossed&&(u.side=='p'?u.y<RY1-2:u.y>RY2+2))u.crossed=true;
+ if(!u.fly)for(let o of S.u){if(o===u||o.fly||o.dead)continue;let dx=u.x-o.x,dy=u.y-o.y,l=Math.hypot(dx,dy)||.1,m=(u.sz+o.sz)*.6;
+  if(l<m){let p=(o.tw||o.bld||o.sp==0)?(m-l):(m-l)*.15;u.x+=dx/l*p;u.y+=dy/l*p}}
+ if(!u.fly&&!u.jump&&u.y>RY1-6&&u.y<RY2+6&&!BR.some(b=>Math.abs(u.x-b)<30))u.y=u.y<(RY1+RY2)/2?RY1-6:RY2+6;
+ u.x=Math.max(10,Math.min(470,u.x))}
+function updTower(t,dt){t.fl=Math.max(0,t.fl-dt);t.atk=Math.max(0,t.atk-dt);if(t.stun>0){t.stun-=dt;return}t.cd-=dt;if(t.king&&!t.active)return;
+ if(t.hp<t.max*.4&&Math.random()<dt*6)S.pt.push({x:t.x+(Math.random()-.5)*20,y:t.y-t.sz*.5,vx:(Math.random()-.5)*10,vy:-40,t:.9,mt:.9,c:'#555',s:5});
+ let b=1e9,tg=null;for(let o of S.u)if(o.side!=t.side&&!o.dead&&o.hp>0&&!o.tw){let d=dist(t,o);if(d<t.rg&&d<b){b=d;tg=o}}
+ if(tg&&t.cd<=0)attack(t,tg)}
+function canDep(x,y,c){if(c&&c.any)return y>30&&y<AH-5&&!(y>RY1-8&&y<RY2+8);if(y>RY2+10)return true;if(y>235&&y<RY1){if(x<240&&S.tw[0].dead)return true;if(x>=240&&S.tw[1].dead)return true}return false}
+function aiThink(){if(S.md.prac)return;
+ let aff=S.adeck.filter(i=>CARDS[i].c<=S.ael);if(!aff.length)return;
+ let pu=S.u.filter(u=>u.side=='p'&&!u.dead&&!u.tw);
+ for(let i of aff.filter(i=>CARDS[i].spell)){let c=CARDS[i],best=null,n=0;for(let u of pu){let k=pu.filter(o=>Math.hypot(o.x-u.x,o.y-u.y)<c.rad).length;if(k>n){n=k;best=u}}
+  if(best&&n>=(c.k=='bolt'?2:3)){play('a',i,best.x,best.y,S.alv);S.ael-=c.c;return}}
+ let units=aff.filter(i=>!CARDS[i].spell);if(!units.length)return;
+ let thr=pu.filter(u=>u.y<RY1+10).sort((a,b)=>a.y-b.y)[0];
+ if(thr){let pool=units.filter(i=>!(thr.fly&&CARDS[i].noair)&&(CARDS[i].sp>0||CARDS[i].bld)&&!CARDS[i].any);if(!pool.length)pool=units.filter(i=>!CARDS[i].any);if(!pool.length)return;
+  let i=rnd(pool),c=CARDS[i];play('a',i,Math.max(20,Math.min(460,thr.x+(Math.random()-.5)*30)),Math.max(95,Math.min(250,thr.y-55)),S.alv);S.ael-=c.c;return}
+ if(S.ael>=9-S.dif||Math.random()<.12){let i=rnd(units),c=CARDS[i],lane=S.tw[3].hp<S.tw[4].hp?0:(S.tw[4].hp<S.tw[3].hp?1:(Math.random()<.5?0:1));
+  let x=BR[lane]+(Math.random()-.5)*40,y=c.bld?250:(c.any?470:(c.bo||c.c>=5?130:260));if(c.bld)x=240+(Math.random()-.5)*120;
+  play('a',i,x,y,S.alv);S.ael-=c.c}}
+function autoPlace(idx,x,y){sel=idx;tryPlay(x,y)}
+function autoThink(){
+ let h=S.hand.map((id,i)=>({id,i,c:CARDS[id]})).filter(o=>o.c.c<=S.el);if(!h.length)return;
+ let eu=S.u.filter(u=>u.side=='a'&&!u.dead&&!u.tw),mu=S.u.filter(u=>u.side=='p'&&!u.dead&&!u.tw);
+ for(let o of h.filter(o=>o.c.spell&&o.c.k!='rage')){let best=null,n=0;for(let u of eu){let k=eu.filter(e=>Math.hypot(e.x-u.x,e.y-u.y)<o.c.rad).length;if(k>n){n=k;best=u}}
+  if(best&&n>=(o.c.k=='bolt'?2:3)){autoPlace(o.i,best.x,best.y);return}}
+ let rg=h.find(o=>o.c.k=='rage');if(rg){let adv=mu.filter(u=>u.y<RY1+40);if(adv.length>=3){autoPlace(rg.i,adv[0].x,adv[0].y);return}}
+ let thr=eu.filter(u=>u.y>RY2-60).sort((a,b)=>b.y-a.y)[0];
+ if(thr){let tough=thr.hp>900||(eu.filter(e=>e.y>RY2-60).length>=3);
+  let pool=h.filter(o=>!o.c.spell&&!o.c.any&&!(thr.fly&&o.c.noair)&&(o.c.sp>0||o.c.bld));if(!pool.length)pool=h.filter(o=>!o.c.spell&&!o.c.any);
+  if(!pool.length){let sp=h.find(o=>o.c.spell&&o.c.k!='rage'&&o.c.rad);if(sp&&thr.y>RY2+40)autoPlace(sp.i,thr.x,thr.y);return}
+  let fits=pool.filter(o=>o.c.rg>=60||o.c.hp>=500||o.c.cnt>=3||o.c.bld);if(fits.length)pool=fits;
+  if(!tough&&thr.y<RY2+20&&S.el<6)return;
+  let o=pool.sort((a,b)=>(b.c.hp*(b.c.cnt||1)+b.c.d*8)/b.c.c-(a.c.hp*(a.c.cnt||1)+a.c.d*8)/a.c.c)[0];
+  let ty=o.c.bld?Math.max(RY2+60,Math.min(540,thr.y-10)):Math.max(RY2+40,Math.min(580,thr.y+30));
+  let tx=thr.x<240?Math.max(60,thr.x-10):Math.min(420,thr.x+10);
+  autoPlace(o.i,tx,ty);return}
+ let adv=mu.filter(u=>u.y<RY1+60&&u.sp>0);
+ let ST=[[9,6,7],[7,4,5],[5.5,3,4]][SAVE.style==null?1:SAVE.style];
+ if(S.el>=ST[0]||(S.el>=ST[1]&&mu.length==0)||(adv.length&&S.el>=ST[2])){
+  let pool=h.filter(o=>!o.c.spell);if(!pool.length)return;
+  let lane=S.tw[0].hp<S.tw[1].hp?0:(S.tw[1].hp<S.tw[0].hp?1:(Math.random()<.5?0:1));
+  if(adv.length){lane=adv[0].x<240?0:1;let sup=pool.filter(o=>!o.c.bo&&!o.c.any&&!o.c.bld);if(sup.length)pool=sup}
+  else{let tk=pool.filter(o=>o.c.bo||o.c.c>=4);if(tk.length&&S.el>=7)pool=tk;else{let ch=pool.filter(o=>o.c.c<=3);if(ch.length)pool=ch}}
+  let o=rnd(pool),x=BR[lane]+(Math.random()-.5)*30,y=o.c.any?250:(o.c.bo||o.c.c>=5?610:540);
+  if(o.c.bld){x=240+(Math.random()-.5)*100;y=480}
+  if(o.c.fly)y=560;autoPlace(o.i,x,y)}}
+function conf(){for(let i=0;i<70;i++)S.pt.push({x:Math.random()*W,y:-10-Math.random()*200,vx:(Math.random()-.5)*60,vy:60+Math.random()*120,t:3,mt:3,c:rnd(['#f55','#ff5','#5f5','#5cf','#f5f']),s:5})}
+function end(w){if(S.over)return;S.over=true;S.win=w;S.overT=0;S.msg='';let md=S.md,rw=md.rw;
+ if(S.md.surv){let sec=Math.round(S.time),gold=Math.round(sec*.8),nb=sec>(SAVE.best.surv||0),xp=Math.min(40,Math.round(sec/6));if(nb)SAVE.best.surv=sec;SAVE.gold+=gold;SAVE.xp+=xp;qadd('play',S.dep);qadd('dmg',Math.round(S.dealt));S.rew={gold,tro:0,chest:null,xp,surv:sec,newBest:nb};if(sec>=120&&giveChest('silver'))S.rew.chest='silver';save();snd(300,.5,'triangle',.06);return}
+ if(S.war||S.friendly||S.md.prac||S.tour){let pts=0;if(S.war){pts=S.pc*100+(w===true?100:0)+Math.min(100,Math.round(S.dealt/60));warAttackDone(pts);SAVE.gold+=30;qadd('war')}
+  if(!S.md.prac){SAVE.xp+=S.war?15:8;qadd('play',S.dep);qadd('spell',S.spc);qadd('tower',S.pc);qadd('dmg',Math.round(S.dealt))}
+  if(S.tour)tourEnd(w);if(S.friendly&&SAVE.clan.id>=0)say('Builder',(w===true?'beat ':w===false?'lost to ':'drew with ')+S.friendly.n+' in a friendly match',1);
+  S.rew={gold:S.war?30:0,tro:0,chest:null,xp:S.md.prac?0:(S.war?15:8),war:S.war?pts:undefined,friendly:!!S.friendly,prac:!!S.md.prac,tour:S.tour?S.tourMsg:undefined};save();snd(w?660:200,.5,'triangle',.06);if(w===true)conf();return}
+ SAVE.games++;let gold=0,tro=0,chest=null,xp=0;
+ if(w===true){gold=Math.round((50+S.dif*30+S.pc*20)*rw*clanBonus());tro=25+S.dif*5;SAVE.wins++;xp=40;chest=md.boss?'magic':(S.pc>=3?'gold':S.pc==2?'silver':'wood');if(Math.random()<.12&&chest!='magic')chest='magic'}
+ else if(w===false){gold=10+S.pc*10;tro=-15;xp=15;if(Math.random()<.3)chest='wood'}else{gold=25;xp=20}
+ let full=false;if(chest&&!giveChest(chest)){if(AF.on){housekeep();if(!giveChest(chest)){full=true;gold+=80;chest=null}}else{full=true;gold+=80;chest=null}}
+ if(S.daily)tro=0;if(w===true&&SAVE.deck.includes(cotd()))gold=Math.round(gold*1.25);SAVE.gold+=gold;SAVE.tro=Math.max(0,SAVE.tro+tro);SAVE.xp+=xp;
+ if(SAVE.clan.id>=0){WD().clans[SAVE.clan.id].xp+=(w===true?10:3)}
+ qadd('play',S.dep);qadd('spell',S.spc);qadd('tower',S.pc);qadd('dmg',Math.round(S.dealt));if(w===true){qadd('win');if(S.pc>=3){qadd('three');SAVE.three++}}
+ try{worldTick(2);mkTick(1)}catch(e){}try{endExtras(w)}catch(e){}
+ S.rew={gold,tro,chest,xp,full};save();snd(w?660:200,.5,'triangle',.06);
+ if(w===true)conf()}
+function farmNext(){AF.n++;let max=SAVE.farmMax;
+ if(max&&AF.n>=max){AF.on=false;let h=housekeep();AF.sum={n:AF.n,gold:SAVE.gold-AF.g0,wins:SAVE.wins-AF.w0,up:h.up};go('home');S=null;toast('Auto-farm complete! +'+AF.sum.gold+' gold');return}
+ housekeep();let Wr=SAVE.war;startBattle(true,(Wr&&Wr.on&&!Wr.myAtt&&SAVE.clan.id>=0)?{war:1}:{})}
+let wt2=0;
+function update(dt){
+ mt+=dt;if(tst.t>0)tst.t-=dt;wt2+=dt;autoSaveTick(dt);spinUpd(dt);mgUpd(dt);if(wt2>5){wt2=0;if(scr=='clan'||scr=='ranks'){try{catchUp()}catch(e){}}if(scr=='market'){try{mkCatch()}catch(e){}}}
+ if(scr!='battle'||!S)return;
+ if(S.paused)return;
+ S.time+=dt;if(S.md.surv)S.alv=Math.max(S.alv,1+Math.floor(S.time/45));S.sk=Math.max(0,S.sk-dt*30);S.warn=Math.max(0,S.warn-dt);if(S.ban)S.ban.t-=dt;
+ for(let f of S.fx)f.t-=dt;S.fx=S.fx.filter(f=>f.t>0);
+ for(let p of S.pt){p.x+=p.vx*dt;p.y+=p.vy*dt;p.vy+=300*dt;p.t-=dt}S.pt=S.pt.filter(p=>p.t>0);if(S.pt.length>400)S.pt.splice(0,S.pt.length-400);
+ for(let f of S.ft){f.y-=30*dt;f.t-=dt}S.ft=S.ft.filter(f=>f.t>0);
+ for(let d of S.dc)d.t-=dt;S.dc=S.dc.filter(d=>d.t>0);
+ if(S.emo){S.emo.t-=dt;if(S.emo.t<=0)S.emo=null}
+ if(S.over){S.overT+=dt;if(AF.on&&S.overT>(S.speed>1?2.4:3.2)){farmNext()}return}
+ S.t-=dt;let md=S.md;
+ if(!S.x2&&md.em==1&&S.t<60&&!S.ot){S.x2=true;S.ban={t:2.5,s:'DOUBLE ELIXIR!'}}
+ let k=(S.mod&&S.mod.em)||(md.em>1?md.em:((S.x2||S.ot)?2:1)),rate=k/2.8;
+ S.el=Math.min(10,S.el+dt*rate);S.ael=Math.min(10,S.ael+dt*rate*[.8,1,1.25][S.dif]*(md.boss?1.4:1)*(md.surv?1+S.time/120:1));
+ if(S.auto){S.autoT-=dt;if(S.autoT<=0){S.autoT=.45+Math.random()*.5;autoThink()}}
+ if(S.t<=0){if(S.pc!=S.ac)end(S.pc>S.ac);else if(!S.ot&&!md.sd){S.ot=true;S.t=60;S.ban={t:2.5,s:'OVERTIME!'}}else end(null)}
+ S.aiT-=dt;if(S.aiT<=0){S.aiT=(1.3+Math.random()*1.7)/[.8,1,1.3][S.dif]/(S.md.surv?1+S.time/80:1);aiThink();if(Math.random()<.03)S.emo={side:'a',e:rnd(['😂','😡','👍','😭']),t:1.8}}
+ for(let z of S.zn){z.t-=dt;if(z.k=='poison'){z.acc+=dt;if(z.acc>=.5){z.acc-=.5;for(let o of enemies(z.side,z.x,z.y,z.r))hurt(o,(o.tw?.35:1)*z.d*.5)}}
+  else for(let o of S.u)if(o.side==z.side&&!o.dead&&Math.hypot(o.x-z.x,o.y-z.y)<z.r)o.rage=.3}
+ S.zn=S.zn.filter(z=>z.t>0);
+ for(let u of S.u.slice()){if(u.dead||u.hp<=0)continue;if(u.tw)updTower(u,dt);else updUnit(u,dt)}
+ for(let p of S.pr){let tx=p.tgt&&!p.tgt.dead?p.tgt.x:p.tx,ty=p.tgt&&!p.tgt.dead?p.tgt.y:p.ty,dx=tx-p.x,dy=ty-p.y,l=Math.hypot(dx,dy);
+  if(p.trail||p.spell)S.pt.push({x:p.x,y:p.y,vx:0,vy:0,t:.25,mt:.25,c:p.col,s:3});
+  if(l<8){p.done=1;if(p.spell)castSpell(p.spell,p.side,tx,ty,p.lv);else if(p.tgt&&!p.tgt.dead)applyHit(p.side,p.tgt,p.d,p.spl,p.hs)}
+  else{p.x+=dx/l*p.sp*dt;p.y+=dy/l*p.sp*dt}}
+ S.pr=S.pr.filter(p=>!p.done);
+ S.u=S.u.filter(u=>!u.dead)}
+
+const FN=['Juan','Maria','Kuya','Jomar','Cebu','Bisaya','Ana','Miguel','Liza','Paolo','Rhea','Nico','Alex','Sam','Kai','Mira','Zed','Luna','Rex','Ivy','Orion','Nova','Axel','Jade','Finn','Skye','Dante','Yuki','Hana','Leo','Ravi','Tara','Brock','Cleo','Duke','Elle','Gus','Hugo','Iris','Jax','Kira','Milo','Nia','Oz','Pia','Quin','Rio','Sage','Tito','Uma','Vic','Wren','Xena','Yan','Zoe','Bong','Dodong','Inday','Mikoy'];
+const SF=['','','','_PH','X','Pro','123','TV','Jr','_YT','88','GG','Z','','_ofc','Lord'];
+const CN=[['Cebu Kings','👑'],['Visayan Wolves','🐺'],['Mactan Raiders','⚔️'],['Lapu Legends','🛡️'],['Sugbo Titans','🗿'],['Pinoy Pride','🦅'],['Dragon Dojo','🐲'],['Night Owls','🦉'],['Iron Phoenix','🔥'],['Frost Giants','❄️'],['Royal Guard','🏰'],['Goblin Gang','👺'],['Pixel Knights','🎮'],['Thunder Pack','⚡'],['Shadow Clan','🌑'],['Sun Chasers','☀️'],['Ocean Reapers','🌊'],['Rogue Miners','⛏️'],['Hog Heroes','🐗'],['Mega Minions','😈'],['Tower Crushers','💣'],['Elixir Addicts','💜'],['Skeleton Crew','💀'],['Balloon Boys','🎈']];
+const RL=['Member','Elder','Co-Leader','Leader'];
+const LINES=['GG!','Anyone up for war?','Need Golem cards pls','Donated!','Nice push!','Who has Rage?','Good luck in war!','Hog rider is OP lol','Let\'s goooo','New trophy record 🔥','Thanks for the cards!','brb','Defend the left lane!','Poison wrecks Skeleton Army','Attack your war battles pls','Who wants a friendly?'];
+const WDAY=10*60*1000;
+function rng(s){return()=>{s|=0;s=s+0x6D2B79F5|0;let t=Math.imul(s^s>>>15,1|s);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+function genWorld(){let r=rng((Date.now()&0xffff)|7),P=[],C=[],used={};
+ const nm=()=>{let n,k=0;do{n=FN[r()*FN.length|0]+SF[r()*SF.length|0];k++}while(used[n]&&k<50);used[n]=1;return n};
+ const mk=(t,c,rl)=>({n:nm(),t,k:Math.min(14,1+Math.floor(t/120)),p:Math.max(1,Math.min(14,1+Math.round(t/180))),c,r:rl,a:.2+r()*.7,d:0});
+ CN.forEach((c,i)=>{let s=.25+r()*1.25;C.push({n:c[0],b:c[1],tg:'#'+Math.floor(1000+r()*8999),ty:r()<.7?0:(r()<.7?1:2),rq:Math.max(0,Math.round((s-.4)*400/50)*50),xp:Math.floor(r()*s*3000),wt:Math.round(s*r()*400),ds:'Friendly clan. Donate & war daily!',reqs:[]});
+  let m=10+Math.floor(r()*25);for(let k=0;k<m;k++)P.push(mk(Math.round(s*1500*(.25+r()*.85)),i,k==0?3:(k<3?2:(k<8?1:0)))) });
+ C.slice(-3).forEach(c=>{c.ty=0;c.rq=0});
+ for(let k=0;k<90;k++)P.push(mk(Math.round(r()*1400),-1,0));
+ return{players:P,clans:C,last:Date.now()}}
+function WD(){if(!SAVE.world)SAVE.world=genWorld();return SAVE.world}
+function members(ci){let o=[],P=WD().players;for(let i=0;i<P.length;i++)if(P[i].c==ci)o.push({p:P[i],i});return o}
+function csize(ci){let n=0,P=WD().players;for(let p of P)if(p.c==ci)n++;return n+(SAVE.clan.id==ci?1:0)}
+function cscore(ci){let s=0;for(let p of WD().players)if(p.c==ci)s+=p.t;if(SAVE.clan.id==ci)s+=SAVE.tro;return Math.floor(s/6)}
+function clvl(ci){return Math.min(10,1+Math.floor((WD().clans[ci].xp||0)/600))}
+function clanBonus(){return (SAVE.clan.id>=0&&SAVE.world?1+.03*(clvl(SAVE.clan.id)-1)+.02:1)+.05*(SAVE.pres||0)}
+function say(n,txt,sys){let c=SAVE.clan;c.chat.push({n,txt,sys:!!sys});if(c.chat.length>60)c.chat.shift()}
+function joinClan(ci,msg){SAVE.clan={id:ci,role:0,chat:[],don:0,req:null,pend:-1,wars:[]};say('Clan',msg||'You joined '+WD().clans[ci].n+'!',1);SAVE.war=null;save();toast(msg||'Joined clan!')}
+function tryJoin(ci){let c=WD().clans[ci];if(c.ty==2){toast('This clan is closed');return}if(csize(ci)>=50){toast('Clan is full');return}if(SAVE.tro<c.rq){toast('Need '+c.rq+' trophies');return}
+ if(c.ty==0)joinClan(ci);else{SAVE.clan.pend=ci;toast('Join request sent!');save()}}
+function createClan(){if(SAVE.gold<500){toast('Need 500 gold to create a clan');return}let nm=(typeof prompt=='function'&&prompt('Name your clan:','Builder Squad'))||'Builder Squad';nm=String(nm).slice(0,18);let w=WD();SAVE.gold-=500;
+ w.clans.push({n:nm,b:rnd(['🏰','🔱','🦁','🐉','⚜️','🛡️']),tg:'#'+Math.floor(1000+Math.random()*8999),ty:0,rq:0,xp:0,wt:0,ds:'New clan — recruiting!',reqs:[]});
+ SAVE.clan={id:w.clans.length-1,role:3,chat:[],don:0,req:null,pend:-1,wars:[]};say('Clan','Clan "'+nm+'" created! Players will join soon.',1);SAVE.war=null;save();toast('Clan created!')}
+function leaveClan(){let ci=SAVE.clan.id;if(SAVE.clan.role==3){let ms=members(ci).sort((a,b)=>b.p.t-a.p.t);if(ms.length)ms[0].p.r=3}SAVE.war=null;SAVE.clan={id:-1,role:0,chat:[],don:0,req:null,pend:-1,wars:[]};save();toast('You left the clan')}
+function worldTick(n){let w=WD();for(let k=0;k<n;k++)tickOne(w);w.last=Date.now();save()}
+function catchUp(){let w=WD(),n=Math.min(30,Math.floor((Date.now()-w.last)/30000));if(n>0)worldTick(n)}
+function tickOne(w){let P=w.players,C=w.clans,my=SAVE.clan.id,cnt=C.map(()=>0);for(let p of P)if(p.c>=0)cnt[p.c]++;
+ for(let p of P)if(Math.random()<p.a*.4){p.t=Math.max(0,p.t+Math.round((Math.random()-.47)*34));if(Math.random()<.01)p.p=Math.min(14,p.p+1)}
+ if(Math.random()<.5){let p=rnd(P);if(p.c>=0&&p.c!=my&&p.r<3&&Math.random()<.12){p.c=-1;p.r=0}else if(p.c<0){let cs=C.map((c,i)=>i).filter(i=>i!=my&&C[i].ty==0&&p.t>=C[i].rq&&cnt[i]<50);if(cs.length){p.c=rnd(cs);p.r=0}}}
+ for(let c of C)if(Math.random()<.05)c.wt=Math.max(0,c.wt+Math.round((Math.random()-.45)*10));
+ if(my<0){if(SAVE.clan.pend>=0&&Math.random()<.35){let ci=SAVE.clan.pend;SAVE.clan.pend=-1;if(SAVE.tro>=C[ci].rq&&cnt[ci]<50)joinClan(ci,'Your join request was accepted!');else toast('Join request was declined')}return}
+ npcClanLife(w,cnt);warTick(w)}
+function npcClanLife(w,cnt){let P=w.players,my=SAVE.clan.id,cl=w.clans[my],ms=members(my);cl.reqs=cl.reqs||[];
+ if(ms.length){if(Math.random()<.35)say(rnd(ms).p.n,rnd(LINES));
+  if(cl.reqs.length<4&&Math.random()<.25){let m=rnd(ms).p,id=Math.floor(Math.random()*CARDS.length),need={c:10,r:4,e:2,l:1}[CARDS[id].rar];cl.reqs.push({n:m.n,id,need,got:0})}
+  for(let rq of cl.reqs)if(!rq.mine&&rq.got<rq.need&&Math.random()<.2)rq.got++;
+  cl.reqs=cl.reqs.filter(r=>r.mine||r.got<r.need||((r.dn=(r.dn||0)+1)<3));
+  let mr=cl.reqs.find(r=>r.mine);
+  if(mr&&mr.got<mr.need&&Math.random()<.5){let d=Math.min(mr.need-mr.got,1+Math.floor(Math.random()*3));mr.got+=d;SAVE.cp[mr.id]=(SAVE.cp[mr.id]||0)+d;if(!SAVE.un.includes(mr.id))SAVE.un.push(mr.id);let dn=rnd(ms).p;dn.d+=d;say(dn.n,'donated '+d+'x '+CARDS[mr.id].n+' to you',1);
+   if(mr.got>=mr.need){say('Clan','Your request for '+CARDS[mr.id].n+' is complete!',1);cl.reqs=cl.reqs.filter(r=>r!==mr);SAVE.clan.req=null}}}
+ if(cl.ty==0&&cnt[my]<49&&Math.random()<.3){let c=P.filter(p=>p.c<0&&p.t>=cl.rq);if(c.length){let p=rnd(c);p.c=my;p.r=0;say('Clan',p.n+' joined the clan',1)}}
+ if(SAVE.clan.role<3&&ms.length>3&&Math.random()<.03){let m=rnd(ms).p;if(m.r<2){m.r++;say('Clan',m.n+' was promoted to '+RL[m.r],1)}}
+ if(ms.length>8&&Math.random()<.02){let m=rnd(ms).p;if(m.r<2){m.c=-1;m.r=0;say('Clan',m.n+' left the clan',1)}}}
+function donate(rq,n){let id=rq.id,c=CARDS[id],have=SAVE.cp[id]||0;n=Math.min(n,rq.need-rq.got);if(n<=0)return;
+ if(have>=n)SAVE.cp[id]-=n;else{let price={c:2,r:10,e:60,l:300}[c.rar]*n;if(SAVE.gold<price){toast('Need '+n+' copies or '+price+' gold');return}SAVE.gold-=price}
+ rq.got+=n;SAVE.clan.don+=n;SAVE.gold+=n*3;SAVE.xp+=n;WD().clans[SAVE.clan.id].xp+=n*5;qadd('don',n);toast('Donated '+n+'x '+c.n+'  (+'+n*3+' gold)');snd(700,.1,'triangle');save()}
+function pickEnemy(){let w=WD(),my=SAVE.clan.id,s=cscore(my),b=-1,bd=1e9;w.clans.forEach((c,i)=>{if(i==my)return;let d=Math.abs(cscore(i)-s)+Math.random()*60;if(d<bd&&members(i).length>=8){bd=d;b=i}});return b}
+function startWar(){let w=WD(),my=SAVE.clan.id,en=pickEnemy();if(en<0){toast('No opponent found');return}
+ let pick=ci=>members(ci).sort((a,b)=>b.p.t-a.p.t).slice(0,15).map(o=>o.i);
+ SAVE.war={on:true,day:1,tEnd:Date.now()+WDAY,en,mine:pick(my),opp:pick(en),pts:{},att:{},my:0,myAtt:0};
+ say('Clan','⚔ Clan War started vs '+w.clans[en].n+'!',1);toast('Clan war started!');save()}
+function npcAttack(w,idx){let W=SAVE.war;if(W.att[idx])return;W.att[idx]=1;let pw=w.players[idx].p,pts=Math.round((60+Math.random()*260)*(.6+pw/14*.8));W.pts[idx]=(W.pts[idx]||0)+pts}
+function warTotals(){let W=SAVE.war,m=W.my,o=0;for(let i of W.mine)m+=W.pts[i]||0;for(let i of W.opp)o+=W.pts[i]||0;return{m,o}}
+function warTick(w){let W=SAVE.war;
+ if(!W||!W.on){if((SAVE.warCool||0)>0){SAVE.warCool--;return}if(SAVE.clan.role<2&&members(SAVE.clan.id).length>=8&&Math.random()<.15)startWar();return}
+ if(Date.now()>=W.tEnd){endDay();return}
+ for(let i of W.mine.concat(W.opp))if(!W.att[i]&&Math.random()<.08)npcAttack(w,i)}
+function endDay(){let w=WD(),W=SAVE.war;for(let i of W.mine.concat(W.opp))if(!W.att[i]&&Math.random()<.85)npcAttack(w,i);
+ W.att={};W.myAtt=0;W.day++;if(W.day>3){finishWar();return}W.tEnd=Date.now()+WDAY;say('Clan','War day '+W.day+' begins!',1);save()}
+function finishWar(){let w=WD(),W=SAVE.war,t=warTotals(),win=t.m>t.o,dr=t.m==t.o,cl=w.clans[SAVE.clan.id],en=w.clans[W.en];
+ W.on=false;SAVE.warCool=5;let part=W.my>0,gold=0,ch=null;
+ if(win){cl.wt+=25;en.wt=Math.max(0,en.wt-15);cl.xp+=250;SAVE.warWins=(SAVE.warWins||0)+1}else if(!dr){cl.wt=Math.max(0,cl.wt-15);en.wt+=25;cl.xp+=100}
+ if(part){gold=100+Math.round(W.my/2)*(win?2:1);SAVE.gold+=gold;ch=win?'gold':'silver';if(!giveChest(ch)){SAVE.gold+=60;ch=null}}
+ SAVE.clan.wars.unshift({opp:en.b+' '+en.n,m:t.m,o:t.o,win:win?1:dr?0:-1,gold,ch});SAVE.clan.wars=SAVE.clan.wars.slice(0,6);
+ say('Clan','🏁 War over: '+(win?'VICTORY':dr?'DRAW':'DEFEAT')+' '+t.m+' - '+t.o+(part?'  (+'+gold+' gold'+(ch?' + chest':'')+')':''),1);toast('War over: '+(win?'Victory!':dr?'Draw':'Defeat'));save()}
+function warAttackDone(pts){let W=SAVE.war;if(!W)return;W.my+=pts;W.myAtt=1;save()}
+function skipDay(){if(SAVE.war&&SAVE.war.on)endDay()}
+function rankPlayers(){let a=WD().players.map(p=>({n:p.n,t:p.t,c:p.c,me:0}));a.push({n:'Builder (You)',t:SAVE.tro,c:SAVE.clan.id,me:1});return a.sort((x,y)=>y.t-x.t)}
+function rankOf(){return rankPlayers().findIndex(o=>o.me)+1}
+function rankClans(){return WD().clans.map((c,i)=>({i,n:c.n,b:c.b,s:cscore(i),wt:c.wt,m:csize(i),me:i==SAVE.clan.id}))}
+let rtab=0,ctab=0,chatN=-1;
+function tabs(labels,cur,set,y){let w=460/labels.length;labels.forEach((l,i)=>{let x=10+i*w;hbox(x,y,w-4,34,()=>{set(i);scy=0;chatN=-1});RR(x,y,w-4,34,8,cur==i?'#3b7de0':'#273154','#fff',cur==i?2:1);T(l,x+(w-4)/2,y+17,12)})}
+function dRanks(){dBg();T('LEADERBOARD',240,28,26,'#ffd84a');btn(10,10,60,36,'⬅',()=>go(SAVE.clan.id>=0?'clan':'home'),'#667',16);
+ tabs(['👤 Players','🛡️ Clans','⚔ War trophies'],rtab,i=>rtab=i,56);
+ let L=rtab==0?rankPlayers():rankClans();if(rtab==2)L.sort((a,b)=>b.wt-a.wt);else if(rtab==1)L.sort((a,b)=>b.s-a.s);
+ let mi=L.findIndex(o=>o.me),top=L.slice(0,100),cn=WD().clans;
+ scBegin(98,672,top.length*46+10);
+ top.forEach((o,i)=>{let y=104+i*46;if(y+44<scy+98||y>scy+672)return;RR(10,y,460,42,10,o.me?'#33406e':'#273154',o.me?'#ffd84a':'#445');
+  T('#'+(i+1),40,y+21,i<3?18:15,['#ffd84a','#cfd8e0','#d9893c'][i]||'#fff');
+  if(rtab==0){T(o.n,76,y+14,14,'#fff','left');T(o.c>=0&&cn[o.c]?cn[o.c].b+' '+cn[o.c].n:'No clan',76,y+31,11,'#9ab','left',false);T('🏆 '+o.t,460,y+21,16,'#ffd84a','right')}
+  else{T(o.b+' '+o.n,76,y+14,14,'#fff','left');T('👥 '+o.m+'/50',76,y+31,11,'#9ab','left',false);T(rtab==1?'🏆 '+o.s:'⚔ '+o.wt,460,y+21,16,'#ffd84a','right')}});
+ scEnd();
+ RR(10,678,460,44,10,'#33406e','#ffd84a');
+ if(rtab==0)T('Your rank: #'+(mi+1)+'   🏆 '+SAVE.tro,240,700,16);else if(SAVE.clan.id>=0)T('Your clan: #'+(mi+1)+'  '+WD().clans[SAVE.clan.id].n,240,700,15);else T('Join a clan to rank here!',240,700,15,'#9ab');
+ nav('ranks')}
+function dClan(){SAVE.clan.id<0?dClanBrowse():dClanHome()}
+function dClanBrowse(){dBg();T('CLANS',240,28,28,'#ffd84a');btn(10,10,60,36,'🏅',()=>go('ranks'),'#556',16);
+ btn(90,54,300,46,'➕ Create clan  💰500',createClan,'#2e9e4f',17);
+ T(SAVE.clan.pend>=0?'Request pending: '+WD().clans[SAVE.clan.pend].n:'Join a clan: donate cards, fight clan wars & chat!',240,120,12,'#cde',null,false);
+ let L=WD().clans.map((c,i)=>({c,i,s:cscore(i),m:csize(i)})).sort((a,b)=>b.s-a.s);
+ scBegin(136,722,L.length*74+10);
+ L.forEach((o,k)=>{let y=142+k*74;if(y+70<scy+136||y>scy+722)return;let c=o.c,okj=c.ty!=2&&o.m<50&&(c.ty==1||SAVE.tro>=c.rq);
+  RR(10,y,460,68,12,'#273154','#445');T(c.b,44,y+34,34);T(c.n,84,y+20,16,'#fff','left');T(c.tg+' • '+o.m+'/50 • 🏆 '+o.s,84,y+42,12,'#cde','left',false);T('Req '+c.rq+' • '+['Open','Invite only','Closed'][c.ty]+' • Lv'+clvl(o.i),84,y+58,11,'#9ab','left',false);
+  btn(362,y+12,98,44,c.ty==2?'Closed':(c.ty==1?'Request':(SAVE.tro>=c.rq?'Join':'🏆 '+c.rq)),()=>tryJoin(o.i),okj?'#2e9e4f':'#555',14)});
+ scEnd();nav('clan')}
+function dClanHome(){dBg();let ci=SAVE.clan.id,c=WD().clans[ci],lv=clvl(ci),xp=(c.xp||0)-(lv-1)*600;
+ T(c.b,40,38,40);T(c.n,80,22,20,'#ffd84a','left');T(c.tg+' • '+RL[SAVE.clan.role]+' • Lv'+lv,80,44,12,'#cde','left',false);
+ RR(80,56,200,10,5,'#111');RR(80,56,200*(lv>=10?1:Math.min(1,xp/600)),10,5,'#4af');T('+'+Math.round((clanBonus()-1)*100)+'% gold',290,61,11,'#7f7','left');
+ T('🏆 '+cscore(ci),360,22,16,'#ffd84a','left');T('👥 '+csize(ci)+'/50',360,44,13,'#fff','left');
+ btn(424,50,48,36,'🏅',()=>go('ranks'),'#556',16);
+ tabs(['💬 Chat','👥 Team','⚔️ War','🎁 Give','ℹ️ Info'],ctab,i=>ctab=i,92);
+ [dChat,dMembers,dWar,dDonate,dInfo][ctab]();nav('clan')}
+function dChat(){let m=SAVE.clan.chat,tot=m.length*40+10,mx=Math.max(0,tot-(668-136));if(chatN!=m.length){scy=mx;chatN=m.length}
+ scBegin(136,668,tot);m.forEach((x,i)=>{let y=142+i*40;if(y+40<scy+136||y>scy+668)return;
+  if(x.sys)T(x.txt,240,y+16,12,'#ffd84a',null,false);else{let me=x.n=='Builder';RR(10,y,460,34,10,me?'#2a4a8a':'#273154');T(x.n,20,y+10,11,me?'#8cf':'#fc6','left');T(x.txt,20,y+25,13,'#fff','left',false)}});
+ scEnd();
+ ['GG!','Join war!','Need cards','Nice!','🔥'].forEach((t,i)=>btn(10+i*93,674,87,44,t,()=>{say('Builder',t);if(Math.random()<.6){let ms=members(SAVE.clan.id);if(ms.length)say(rnd(ms).p.n,rnd(['😂','GG!','Thanks!','👍','lol','Agree','Let\'s go!']))}save()},'#3b7de0',13))}
+function dMembers(){let R=SAVE.clan.role,ms=members(SAVE.clan.id).sort((a,b)=>b.p.r-a.p.r||b.p.t-a.p.t),rows=[{me:1}].concat(ms);
+ scBegin(136,722,rows.length*60+10);
+ rows.forEach((o,k)=>{let y=142+k*60;if(y+56<scy+136||y>scy+722)return;
+  if(o.me){RR(10,y,460,54,10,'#33406e','#ffd84a');T('Builder (You)',20,y+18,15,'#fff','left');T(RL[R]+' • 🏆 '+SAVE.tro+' • 🎁 '+SAVE.clan.don,20,y+38,12,'#cde','left',false);return}
+  let p=o.p;RR(10,y,460,54,10,'#273154','#445');T(p.n,20,y+18,15,'#fff','left');T(RL[p.r]+' • 🏆 '+p.t+' • 🎁 '+p.d,20,y+38,12,'#cde','left',false);
+  btn(262,y+7,62,40,'⚔',()=>startBattle(false,{friendly:p}),'#c33',16);
+  if(R>=2&&p.r<(R==3?2:1))btn(330,y+7,62,40,'⬆',()=>{p.r++;say('Clan',p.n+' promoted to '+RL[p.r],1);save()},'#2e9e4f',16);
+  if(R>=2&&p.r<R)btn(398,y+7,62,40,'✖',()=>{p.c=-1;p.r=0;say('Clan',p.n+' was kicked',1);save()},'#a44',16)});
+ scEnd()}
+function dWar(){let w=WD(),ci=SAVE.clan.id,W=SAVE.war,R=SAVE.clan.role;scBegin(136,722,980);let y=142;
+ if(!W||!W.on){RR(10,y,460,120,12,'#273154','#445');T('⚔️ Clan Wars',240,y+20,20,'#ffd84a');T('3-day wars vs a matched clan. 1 attack per day.',240,y+44,12,'#cde',null,false);
+  T((SAVE.warCool||0)>0?'Clans are resting… next war soon':'Ready for a new war!',240,y+64,13,'#9ab');
+  btn(110,y+72,260,40,R>=2?'▶ Start Clan War':'Waiting for a leader…',()=>{if(R>=2)startWar();else toast('Leaders & Co-Leaders start wars (NPC leaders do it too)')},R>=2?'#e8452c':'#555',16);y+=136}
+ else{let t=warTotals(),en=w.clans[W.en],left=Math.max(0,W.tEnd-Date.now()),mm=Math.floor(left/60000),ss=Math.floor(left/1000)%60;
+  RR(10,y,460,156,12,'#273154','#ffd84a');T('Day '+W.day+'/3  •  ends in '+mm+':'+String(ss).padStart(2,'0'),240,y+16,15,'#ffd84a');
+  T(w.clans[ci].b+' '+w.clans[ci].n,120,y+40,13,'#8cf');T('VS',240,y+40,13);T(en.b+' '+en.n,360,y+40,13,'#f88');
+  let tot=Math.max(1,t.m+t.o);RR(24,y+56,432,16,8,'#a33');RR(24,y+56,432*t.m/tot,16,8,'#3b82ff');T(t.m,60,y+64,12);T(t.o,420,y+64,12);
+  T(W.myAtt?'✔ Attack used today (your total: '+W.my+' pts)':'You have 1 attack left today',240,y+90,13,W.myAtt?'#7f7':'#fff');
+  btn(20,y+104,140,40,'⚔ Battle',()=>{if(W.myAtt){toast('Already attacked today');return}startBattle(false,{war:1})},W.myAtt?'#555':'#e8452c',15);
+  btn(170,y+104,140,40,'🤖 Auto',()=>{if(W.myAtt){toast('Already attacked today');return}startBattle(true,{war:1})},W.myAtt?'#555':'#7a3be0',15);
+  btn(320,y+104,140,40,'⏭ Skip day',()=>{skipDay()},'#455',14);y+=172;
+  T('YOUR CLAN – TOP ATTACKERS',240,y,12,'#cde');y+=12;
+  W.mine.map(i=>({i,p:w.players[i]})).sort((a,b)=>(W.pts[b.i]||0)-(W.pts[a.i]||0)).slice(0,10).forEach(o=>{RR(10,y,460,30,8,'#223','#445');T(o.p.n,20,y+15,13,'#fff','left');T((W.att[o.i]?'✔ ':'')+(W.pts[o.i]||0)+' pts',460,y+15,13,'#ffd84a','right');y+=34})}
+ T('WAR LOG',240,y+8,13,'#cde');y+=22;
+ SAVE.clan.wars.forEach(l=>{RR(10,y,460,34,8,'#223',l.win>0?'#4a4':(l.win<0?'#a44':'#888'));T((l.win>0?'🏆 WIN':l.win<0?'💀 LOSS':'🤝 DRAW')+' vs '+l.opp,20,y+17,12,'#fff','left');T(l.m+' - '+l.o+(l.gold?'  +'+l.gold+'💰':''),460,y+17,12,'#cde','right');y+=38});
+ scEnd()}
+function dDonate(){let cl=WD().clans[SAVE.clan.id];cl.reqs=cl.reqs||[];let others=cl.reqs.filter(r=>!r.mine&&r.got<r.need);scBegin(136,722,others.length*84+160);let y=142;
+ let mine=cl.reqs.find(r=>r.mine);
+ RR(10,y,460,60,12,'#273154','#445');T('Your request',20,y+16,14,'#fff','left');
+ if(mine)T(CARDS[mine.id].e+' '+CARDS[mine.id].n+'  '+mine.got+'/'+mine.need,20,y+40,14,'#ffd84a','left');else T('None active',20,y+40,13,'#9ab','left',false);
+ btn(330,y+9,130,42,mine?'Pending':'Request',()=>{if(mine)return;let id=rnd(SAVE.deck.length?SAVE.deck:[0]),need={c:10,r:4,e:2,l:1}[CARDS[id].rar];cl.reqs.push({n:'You',id,need,got:0,mine:1});SAVE.clan.req=id;toast('Requested '+CARDS[id].n);save()},mine?'#555':'#3b7de0',14);y+=72;
+ T('CLAN REQUESTS',240,y,13,'#cde');y+=14;
+ others.forEach(r=>{RR(10,y,460,76,12,'#273154','#445');T(CARDS[r.id].e,40,y+36,34);T(r.n,76,y+18,14,'#fff','left');T(CARDS[r.id].n+'  '+r.got+'/'+r.need,76,y+40,13,'#ffd84a','left');RR(76,y+54,200,8,4,'#111');RR(76,y+54,200*r.got/r.need,8,4,'#4d4');
+  btn(330,y+16,130,44,'Give x'+Math.min(5,r.need-r.got),()=>donate(r,5),'#2e9e4f',14);y+=84});
+ if(!others.length)T('No requests right now — check back soon',240,y+20,13,'#9ab');
+ scEnd()}
+function dInfo(){let ci=SAVE.clan.id,c=WD().clans[ci],R=SAVE.clan.role;scBegin(136,722,960);let y=146;
+ RR(10,y,460,80,12,'#273154','#445');T(c.ds,20,y+22,13,'#fff','left',false);T('Type: '+['Open','Invite only','Closed'][c.ty]+'   •   Min 🏆 '+c.rq,20,y+52,14,'#ffd84a','left');y+=94;
+ if(R==3){btn(10,y,224,44,'Type: '+['Open','Invite','Closed'][c.ty],()=>{c.ty=(c.ty+1)%3;save()},'#3b7de0',14);btn(246,y,100,44,'Req −50',()=>{c.rq=Math.max(0,c.rq-50);save()},'#445',13);btn(356,y,104,44,'Req +50',()=>{c.rq+=50;save()},'#445',13);y+=58}
+ T('CLAN GAMES (daily)',240,y+4,14,'#cde');y+=18;cgd();CGT.forEach(t=>{let p=Math.min(SAVE.cg.p[t.k]||0,t.n);RR(10,y,460,36,8,'#223','#445');T(t.t,20,y+18,12,'#fff','left');T(p+'/'+t.n+(SAVE.cg.d[t.k]?' ✔':'')+'  +'+t.pts,460,y+18,12,SAVE.cg.d[t.k]?'#6f6':'#ffd84a','right');y+=40});
+ RR(10,y,460,50,10,'#273154','#7a3be0');T('🎁 Clan chest: '+SAVE.cg.cc+'/100',20,y+25,14,'#fff','left');btn(340,y+5,120,40,'Open',openClanChest,SAVE.cg.cc>=100?'#2e9e4f':'#555',13);y+=64;
+ T('CLAN PERKS & STATS',240,y+4,14,'#cde');y+=18;
+ [['Gold bonus on wins','+'+Math.round((clanBonus()-1)*100)+'%'],['Clan level',clvl(ci)+'/10'],['Your donations',SAVE.clan.don],['War wins',SAVE.warWins||0],['War trophies',c.wt]].forEach(r=>{RR(10,y,460,36,8,'#223','#445');T(r[0],20,y+18,13,'#fff','left');T(String(r[1]),460,y+18,14,'#ffd84a','right');y+=40});
+ y+=10;btn(130,y,220,48,'🚪 Leave clan',leaveClan,'#a44',16);scEnd()}
+
+function draw(){BT=[];inSc=false;OY=0;g.save();g.clearRect(0,0,W,H);
+ if(scr=='home')dHome();else if(scr=='cards')dCards();else if(scr=='shop')dShop();else if(scr=='quests')dQuests();else if(scr=='settings')dSettings();else if(scr=='reveal')dReveal();else if(scr=='clan')dClan();else if(scr=='ranks')dRanks();else if(scr=='market')dMarket();else if(scr=='saves')dSaves();else if(scr=='hub')dHub();else if(scr=='daily')dDaily();else if(scr=='pass')dPass();else if(scr=='road')dRoad();else if(scr=='spin')dSpin();else if(scr=='challenge')dChallenge();else if(scr=='stats')dStats();else if(scr=='profile')dProfile();else if(scr=='album')dAlbum();else if(scr=='friends')dFriends();else if(scr=='tour')dTour();else if(scr=='bundles')dBundles();else if(scr=='cosmetics')dCosmetics();else if(scr=='wiki')dWiki();else if(scr=='mine')dMine();else if(scr=='inbox')dInbox();else if(scr=='memory')dMemory();else if(scr=='deckinfo')dDeckInfo();else if(scr=='battle'&&S)dBattle();
+ if(SV.flash>0&&scr!='battle'){g.globalAlpha=Math.min(1,SV.flash);T('💾',14,10,12);g.globalAlpha=1}
+ if(tst.t>0){g.globalAlpha=Math.min(1,tst.t);RR(40,640,400,40,12,'rgba(0,0,0,.8)','#ffd84a');T(tst.s,240,660,15);g.globalAlpha=1}
+ g.restore()}
+function dBg(){let h=new Date().getHours(),night=h<6||h>=19,gr=g.createLinearGradient(0,0,0,H);gr.addColorStop(0,night?'#0e1236':'#1d2b64');gr.addColorStop(1,night?'#35194a':'#6a2c70');g.fillStyle=gr;g.fillRect(0,0,W,H);
+ let es=['👑','⚔️','🏰','🔥','🐲','💀','🏹','🎈'];g.globalAlpha=.16;g.font='34px serif';g.textAlign='center';for(let i=0;i<14;i++)g.fillText(es[i%8],(i*97+mt*14)%520-20,((i*151)%820+Math.sin(mt+i)*20));g.globalAlpha=1}
+function scBegin(y0,y1,total){CL=[y0,y1];scMax=Math.max(0,total-(y1-y0));scy=Math.min(scy,scMax);OY=-scy;inSc=true;g.save();g.beginPath();g.rect(0,y0,W,y1-y0);g.clip();g.translate(0,OY)}
+function scEnd(){g.restore();inSc=false;OY=0;if(scMax>0){let y0=CL[0],y1=CL[1],h=y1-y0,bh=Math.max(30,h*h/(h+scMax));RR(474,y0+(h-bh)*scy/scMax,4,bh,2,'rgba(255,255,255,.4)')}}
+function nav(a){g.fillStyle='#161a2e';g.fillRect(0,728,W,72);[['shop','🛒','Shop'],['cards','🃏','Cards'],['home','⚔️','Battle'],['clan','🛡️','Clan'],['ranks','🏅','Ranks'],['quests','📜','Quests']].forEach((o,i)=>{let x=i*80,on=a==o[0];if(on)RR(x+3,732,74,64,12,'#33406e','#ffd84a',2);hbox(x,728,80,72,()=>go(o[0]));T(o[1],x+40,752,24);T(o[2],x+40,783,11,on?'#ffd84a':'#9ab')});
+ if(qd(),QS.some(q=>(SAVE.q.p[q.k]||0)>=q.n&&!SAVE.q.c[q.k])){g.fillStyle='#f33';g.beginPath();g.arc(470,740,8,0,7);g.fill()}
+ if(SAVE.war&&SAVE.war.on&&!SAVE.war.myAtt&&SAVE.clan.id>=0){g.fillStyle='#f93';g.beginPath();g.arc(310,740,8,0,7);g.fill()}}
+function cardFace(id,x,y,w,h,o){let c=CARDS[id];o=o||{};RR(x,y,w,h,10,o.lock?'#222':'#2c3550',RC[c.rar],o.on?4:2);if(SAVE.evo&&SAVE.evo[id]&&!o.lock)RR(x-1,y-1,w+2,h+2,11,null,'#7ff',2);if(id==cotd()&&!o.lock)T('🌟',x+w-12,y+26,10);
+ g.globalAlpha=o.lock?.35:1;T(c.e,x+w/2,y+h*.4,h*.38);T(c.n,x+w/2,y+h*.72,w>90?11:9);g.globalAlpha=1;
+ g.fillStyle='#c030e8';g.beginPath();g.arc(x+12,y+12,10,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=1.5;g.stroke();T(c.c,x+12,y+12,12);
+ if(!o.lock&&!o.nolv)T('Lv'+lvl(id),x+w-17,y+11,11,'#ffd84a');if(!o.lock&&!o.nolv&&masteryLv(id))T('★'.repeat(masteryLv(id)),x+24,y+h-20,9,'#ffd84a');if(o.lock)T('🔒',x+w/2,y+h*.45,26);
+ if(o.bar&&!o.lock){let l=lvl(id),need=CPN[l-1]||0,have=SAVE.cp[id]||0;RR(x+6,y+h-12,w-12,7,3,'#111');if(need)RR(x+6,y+h-12,(w-12)*Math.min(1,have/need),7,3,have>=need?'#4d4':'#4af')}}
+function dScene(y0,h,th){let gr=g.createLinearGradient(0,y0,0,y0+h);gr.addColorStop(0,'#5aa9ff');gr.addColorStop(1,'#bfe3ff');g.save();g.beginPath();g.rect(10,y0,460,h);g.clip();g.fillStyle=gr;g.fillRect(10,y0,460,h);
+ g.globalAlpha=.8;g.font='40px serif';g.textAlign='center';g.fillText('☁️',(mt*12)%560-40,y0+30);g.fillText('☁️',(mt*8+250)%560-40,y0+60);g.globalAlpha=1;
+ g.fillStyle=th.a;g.fillRect(10,y0+h-60,460,60);g.fillStyle=th.b;g.fillRect(10,y0+h-60,460,10);
+ let bx=240,by=y0+h-60;g.fillStyle='#9aa0b4';g.fillRect(bx-45,by-90,90,90);g.fillStyle='#7b8198';for(let i=0;i<5;i++)g.fillRect(bx-45+i*20,by-100,12,12);
+ RR(bx-14,by-34,28,34,12,'#5b3a1a');
+ for(let s of[-1,1]){g.fillStyle='#8a90a6';g.fillRect(bx+s*80-18,by-70,36,70);g.fillStyle='#c33';g.beginPath();g.moveTo(bx+s*80-20,by-70);g.lineTo(bx+s*80,by-100);g.lineTo(bx+s*80+20,by-70);g.fill();
+  g.strokeStyle='#333';g.lineWidth=2;g.beginPath();g.moveTo(bx+s*80,by-100);g.lineTo(bx+s*80,by-118);g.stroke();g.fillStyle='#fc3';g.beginPath();g.moveTo(bx+s*80,by-118);g.lineTo(bx+s*80+14+Math.sin(mt*4+s)*3,by-113);g.lineTo(bx+s*80,by-108);g.fill()}
+ T('👑',bx,by-112+Math.sin(mt*2)*3,30);T('🐲',90+Math.sin(mt)*20,y0+60,34);T('⚔️',120,by+30,24);T('🏹',360,by+30,24);T('🛡️',400,by+28,26);g.restore();RR(10,y0,460,h,10,null,'#fff',3)}
+function dHome(){dBg();let th=theme(),k=kl(),xp=SAVE.xp-(k-1)*120;
+ g.fillStyle='#ffc933';g.beginPath();g.arc(38,40,26,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.stroke();T(k,38,40,24,'#432');T('Builder • '+(SAVE.title||'Rookie'),74,22,13,'#fff','left');
+ RR(74,34,150,12,6,'#222');RR(74,34,150*(k>=14?1:xp/120),12,6,'#4af');T('King Lv '+k,74,56,11,'#cde','left');
+ T('🏆 '+SAVE.tro,290,22,20,'#ffd84a');T('💰 '+SAVE.gold,290,50,20,'#ffe27a');
+ btn(364,10,50,44,'☰',()=>go('hub'),'#556',22);if(hubAlert()){g.fillStyle='#f33';g.beginPath();g.arc(410,14,8,0,7);g.fill()}btn(420,10,50,44,'⚙️',()=>go('settings'),'#556',22);
+ dScene(66,200,th);T(th.n+(SAVE.clan.id>=0&&SAVE.world?'  •  '+WD().clans[SAVE.clan.id].b+' '+WD().clans[SAVE.clan.id].n:''),240,282,15,'#fff');
+ let md=MODES[SAVE.mode];btn(14,300,50,44,'◀',()=>{SAVE.mode=(SAVE.mode+MODES.length-1)%MODES.length;save()},'#445',18);btn(416,300,50,44,'▶',()=>{SAVE.mode=(SAVE.mode+1)%MODES.length;save()},'#445',18);
+ T(md.n,240,316,22,'#ffd84a');T(md.d,240,336,12,'#cde',null,false);
+ ['Easy','Normal','Hard'].forEach((n,i)=>{hbox(50+i*125,352,115,36,()=>{SAVE.diff=i;save()});RR(50+i*125,352,115,36,10,SAVE.diff==i?'#2e9e4f':'#334','#fff',SAVE.diff==i?3:1);T(n,50+i*125+57,370,16)});
+ btn(14,396,226,70,'⚔️ BATTLE',()=>{AF.on=false;startBattle(false)},'#e8452c',26);
+ btn(250,396,216,70,'🤖 AUTO PLAY',()=>{AF.on=false;startBattle(true)},'#7a3be0',22);
+ btn(14,478,300,52,AF.on?'🔁 AUTO-FARM: ON':'🔁 START AUTO-FARM',()=>{if(MODES[SAVE.mode].surv||MODES[SAVE.mode].prac){toast('Pick another mode for auto-farm');return}AF.on=true;AF.n=0;AF.g0=SAVE.gold;AF.w0=SAVE.wins;AF.sum=null;housekeep();startBattle(true)},'#1c9b6b',20);
+ btn(324,478,142,52,'Battles: '+(SAVE.farmMax||'∞'),()=>{let o=[5,10,25,50,100,0];SAVE.farmMax=o[(o.indexOf(SAVE.farmMax)+1)%o.length];save()},'#455',17);
+ if(AF.sum)T('Last farm: '+AF.sum.n+' battles • '+AF.sum.wins+' wins • +'+AF.sum.gold+' gold • '+AF.sum.up+' upgrades',240,545,12,'#7f7',null,false);
+ else T('Auto-farm plays battles for you, opens chests & upgrades cards',240,545,12,'#9ab',null,false);
+ T('CHESTS',240,566,13,'#cde');
+ for(let i=0;i<4;i++){let x=10+i*118,c=SAVE.chests[i],C=c&&CH[c];
+  if(C){hbox(x,576,108,112,()=>openChest(i));RR(x,576,108,112,12,'#2c3550',C.col,3);T(C.e,x+54,614+Math.sin(mt*3+i)*3,40);T(C.n,x+54,652,13,C.col);RR(x+14,664,80,16,7,'#2e9e4f');T('OPEN',x+54,672,11)}
+  else{RR(x,576,108,112,12,'rgba(0,0,0,.3)','#fff3',2);T('Empty',x+54,626,13,'#789',null,false);T('win battles!',x+54,646,10,'#567',null,false)}}
+ T('Wins '+SAVE.wins+' / '+SAVE.games+'   •   Cards '+SAVE.un.length+'/'+CARDS.length,240,708,12,'#9ab',null,false);nav('home')}
+function dCards(){dBg();
+ SAVE.deck.forEach((id,i)=>{let x=10+i*58;hbox(x,6,54,50,()=>{sel=id});RR(x,6,54,50,8,'#2c3550',RC[CARDS[id].rar],sel==id?4:2);T(CARDS[id].e,x+27,28,24);T(CARDS[id].c,x+27,47,11,'#e6f')});
+ for(let i=SAVE.deck.length;i<8;i++){RR(10+i*58,6,54,50,8,'rgba(0,0,0,.3)','#fff3')}
+ let av=SAVE.deck.length?SAVE.deck.reduce((a,i)=>a+CARDS[i].c,0)/SAVE.deck.length:0;T('Deck '+SAVE.deck.length+'/8  •  Avg elixir '+av.toFixed(1)+'  •  💰 '+SAVE.gold,240,66,12,'#cde');
+ let order=CARDS.map((_,i)=>i).sort((a,b)=>(SAVE.un.includes(b)?1:0)-(SAVE.un.includes(a)?1:0)||a-b);
+ scBegin(76,540,Math.ceil(order.length/4)*96+8);
+ order.forEach((id,i)=>{let x=10+(i%4)*115,y=82+Math.floor(i/4)*96,lock=!SAVE.un.includes(id);hbox(x,y,105,88,()=>{sel=id});cardFace(id,x,y,105,88,{lock,on:sel==id,bar:1});
+  if(SAVE.deck.includes(id))T('✔',x+90,y+30,14,'#6f6');if(sel==id)RR(x-2,y-2,109,92,12,null,'#fff',3)});
+ scEnd();
+ RR(10,545,460,180,14,'rgba(10,12,30,.92)','#fff5');
+ if(sel>=0){btn(440,548,28,24,'✕',()=>{sel=-1},'#733',11);let c=CARDS[sel],lock=!SAVE.un.includes(sel),l=lvl(sel),m=mul(l);T('Mastery '+'★'.repeat(masteryLv(sel))+'☆'.repeat(4-masteryLv(sel)),370,588,12,'#ffd84a');
+  T(c.e,52,590,46);T(c.n,110,566,20,RC[c.rar],'left');T(RN[c.rar]+' • '+(c.spell?'Spell':c.bld?'Building':'Troop')+' • '+c.c+' elixir',110,588,12,'#cde','left');T(c.info,110,606,12,'#fff','left',false);
+  T(c.spell?('DMG '+Math.round(c.d*m)+(c.k=='poison'?'/s':'')+(c.stun?'  Stun '+c.stun+'s':'')):('HP '+Math.round(c.hp*m)+'   DMG '+Math.round(c.d*m)+(c.cnt>1?' x'+c.cnt:'')+'   Spd '+c.sp),110,626,13,'#ffd','left');
+  if(lock)T('🔒 Locked – find it in chests or the shop!',240,680,16,'#f99');
+  else{let need=CPN[l-1],have=SAVE.cp[sel]||0,cost=upCost(l);T('Level '+l+(l>=10?' (MAX)':''),420,566,16,'#ffd84a');
+   if(l<10){RR(110,642,250,10,5,'#111');RR(110,642,250*Math.min(1,have/need),10,5,have>=need?'#4d4':'#4af');T(have+'/'+need+' copies',420,647,12,'#cde')}
+   let inD=SAVE.deck.includes(sel);
+   btn(20,666,215,48,inD?'Remove from deck':'Add to deck',()=>{if(inD){SAVE.deck=SAVE.deck.filter(x=>x!=sel)}else if(SAVE.deck.length<8)SAVE.deck.push(sel);else toast('Deck full – remove a card first');save()},inD?'#a44':'#2e9e4f',16);
+   let ok=l<10?(have>=need&&SAVE.gold>=cost):(!SAVE.evo[sel]&&SAVE.gold>=5000&&have>=150);
+   btn(245,666,215,48,l>=10?(SAVE.evo[sel]?'✨ Evolved':'✨ Evolve 💰5000'):'Upgrade 💰'+cost,()=>{if(l>=10){evolve(sel);return}if(have<need){toast('Need '+need+' copies (have '+have+')');return}if(SAVE.gold<cost){toast('Need '+cost+' gold');return}SAVE.gold-=cost;SAVE.cp[sel]=have-need;SAVE.lv[sel]=l+1;save();snd(800,.15,'triangle');toast(c.n+' is now level '+(l+1)+'!')},ok?'#e8a020':'#555',16)}}
+ else{for(let i=0;i<5;i++)btn(20+i*90,554,82,32,'Deck '+(i+1),()=>setSlot(i),(SAVE.slot||0)==i?'#2e9e4f':'#445',12);T('Select a card for details & upgrades',240,604,13,'#9ab');
+  btn(20,620,215,56,'🤖 Auto-build deck',()=>{autoDeck();toast('Best deck built!')},'#7a3be0',17);btn(245,620,215,56,'⬆ Auto-upgrade all',()=>{let n=autoUpgrade();save();toast(n?n+' upgrades done!':'Nothing affordable yet')},'#e8a020',17);btn(20,682,215,38,'🧪 Analyze deck',()=>go('deckinfo'),'#3b7de0',14);btn(245,682,215,38,'📚 Card wiki',()=>go('wiki'),'#3b7de0',14)}
+ nav('cards')}
+function dShop(){dBg();shopDay();T('SHOP',240,30,28,'#ffd84a');T('💰 '+SAVE.gold,420,30,16,'#ffe27a');
+ scBegin(56,722,770);let y=64;btn(10,y,460,52,'🏪 Card Market – buy, sell & trade cards',()=>go('market'),'#7a3be0',17);y+=64;
+ RR(10,y,460,64,12,'#273154','#445');T('🎁 Daily Free Gift',24,y+32,18,'#fff','left');
+ btn(330,y+10,130,44,SAVE.shop.gift?'Claimed':'Claim 💰100',()=>{if(!SAVE.shop.gift){SAVE.shop.gift=1;SAVE.gold+=100;save()}},SAVE.shop.gift?'#555':'#2e9e4f',15);
+ y+=80;T('DAILY DEALS',240,y,16,'#cde');y+=16;
+ SAVE.shop.offers.forEach((o,i)=>{let x=10+i*155;RR(x,y,150,210,12,'#273154','#445');cardFace(o.id,x+22,y+8,106,100,{nolv:1});T('x'+o.cnt+' copies',x+75,y+124,15,'#fff');
+  btn(x+10,y+144,130,48,o.bought?'Sold out':'💰 '+o.price,()=>{if(o.bought)return;if(SAVE.gold<o.price){toast('Not enough gold');return}SAVE.gold-=o.price;if(!SAVE.un.includes(o.id)){SAVE.un.push(o.id);toast(CARDS[o.id].n+' unlocked!')}SAVE.cp[o.id]=(SAVE.cp[o.id]||0)+o.cnt;o.bought=1;save();snd(700,.15,'triangle')},o.bought?'#555':'#e8a020',16)});
+ y+=226;T('CHESTS',240,y,16,'#cde');y+=14;
+ [['silver',250],['gold',800],['magic',2500]].forEach(([t,p],i)=>{let C=CH[t],yy=y+i*76;RR(10,yy,460,68,12,'#273154',C.col,2);T(C.e,50,yy+34,34);T(C.n+' Chest',100,yy+22,17,C.col,'left');T('~'+C.cp+' cards • '+C.g[0]+'-'+C.g[1]+' gold',100,yy+46,12,'#cde','left',false);
+  btn(330,yy+10,130,48,'💰 '+p,()=>{if(SAVE.gold<p){toast('Not enough gold');return}if(!giveChest(t)){toast('Chest slots are full!');return}SAVE.gold-=p;save();toast(C.n+' chest added — open it on Battle tab')},'#e8a020',16)});
+ scEnd();nav('shop')}
+function qrow(y,title,p,n,r,done,can,fn,extra){RR(10,y,460,60,10,'#273154','#445');T(title,22,y+16,14,'#fff','left');RR(22,y+34,250,12,6,'#111');RR(22,y+34,250*Math.min(1,p/n),12,6,'#4af');T(Math.min(p,n)+'/'+n,278,y+40,11,'#cde','left');
+ btn(330,y+9,130,42,done?'Done ✔':(can?'Claim '+extra:extra),()=>{if(can&&!done)fn()},done?'#555':(can?'#2e9e4f':'#334'),13)}
+function dQuests(){dBg();qd();T('QUESTS',240,30,28,'#ffd84a');scBegin(56,722,80+QS.length*66+ACH.length*66+WQ.length*66+40);let y=64;
+ T('DAILY QUESTS',240,y+4,15,'#cde');y+=20;
+ QS.forEach(q=>{let p=SAVE.q.p[q.k]||0;qrow(y,q.t,p,q.n,q.r,SAVE.q.c[q.k],p>=q.n,()=>{SAVE.q.c[q.k]=1;SAVE.gold+=q.r;save();snd(800,.2,'triangle');toast('+'+q.r+' gold!')},'💰'+q.r);y+=66});
+ T('ACHIEVEMENTS',240,y+4,15,'#cde');y+=20;
+ ACH.forEach((a,i)=>{let ok=!!a.f();qrow(y,a.t,ok?1:0,1,a.r,SAVE.ach[i],ok,()=>{SAVE.ach[i]=1;SAVE.gold+=a.r;if(a.ch)giveChest(a.ch);save();snd(800,.2,'triangle');toast('+'+a.r+' gold'+(a.ch?' + chest!':'!'))},'💰'+a.r+(a.ch?'+📦':''));y+=66});
+ T('WEEKLY QUESTS (reset Mondays)',240,y+4,15,'#cde');y+=20;wqd();WQ.forEach(q=>{let p=SAVE.wk.p[q.k]||0;qrow(y,q.t,p,q.n,q.r,SAVE.wk.c[q.k],p>=q.n,()=>{SAVE.wk.c[q.k]=1;SAVE.gold+=q.r;if(q.ch)giveChest(q.ch);save();toast('+'+q.r+' gold'+(q.ch?' + chest':''))},'💰'+q.r+(q.ch?'+📦':''));y+=66});scEnd();nav('quests')}
+function dSettings(){dBg();T('SETTINGS',240,40,30,'#ffd84a');
+ let rows=[['Sound effects',()=>!SAVE.mute,()=>{SAVE.mute=!SAVE.mute}],['Music',()=>SAVE.music,()=>{SAVE.music=!SAVE.music}],['Damage numbers & effects',()=>SAVE.fx,()=>{SAVE.fx=!SAVE.fx}],['Auto-upgrade cards (farm)',()=>SAVE.autoUp,()=>{SAVE.autoUp=!SAVE.autoUp}],['Re-build best deck each farm',()=>SAVE.autoDeck,()=>{SAVE.autoDeck=!SAVE.autoDeck}]];
+ rows.forEach((r,i)=>{let y=90+i*76,on=r[1]();RR(30,y,420,62,12,'#273154','#445');T(r[0],46,y+31,16,'#fff','left');btn(350,y+10,86,42,on?'ON':'OFF',()=>{r[2]();save()},on?'#2e9e4f':'#a44',17)});
+ btn(60,490,360,52,'♻️ Reset all progress',()=>{if(confirm('Reset ALL progress? (a backup is kept)')){makeBackup('before reset');try{localStorage.removeItem('arenaclash5')}catch(e){}SAVE=defSave();save();go('home')}},'#733',18);
+ btn(60,560,360,56,'💾 Save & Backup',()=>go('saves'),'#2e9e4f',20);
+ btn(60,622,360,48,'🤖 Auto-play style: '+['Defensive','Balanced','Aggressive'][SAVE.style==null?1:SAVE.style],()=>{SAVE.style=((SAVE.style==null?1:SAVE.style)+1)%3;save()},'#7a3be0',16);
+ btn(130,700,220,56,'⬅ BACK',()=>go('home'),'#667',20)}
+function dReveal(){dBg();hbox(0,0,W,H,()=>{go('home')});if(!REV){go('home');return}let C=CH[REV.type];
+ T(C.n+' Chest!',240,80,32,C.col);T(C.e,240,160+Math.sin(mt*4)*6,70);T('💰 +'+REV.gold,240,230,26,'#ffe27a');
+ REV.items.forEach((it,i)=>{let x=30+(i%4)*112,y=275+Math.floor(i/4)*130;cardFace(it.id,x,y,100,100,{nolv:1});T('x'+it.n,x+50,y+112,16,'#fff');if(it.nw){RR(x+10,y-8,80,20,8,'#e33','#fff');T('NEW!',x+50,y+2,12)}});
+ T('Tap to continue',240,760,18,'#aaa')}
+function shadow(x,y,r){g.fillStyle='rgba(0,0,0,.28)';g.beginPath();g.ellipse(x,y+r*.6,r*.9,r*.45,0,0,7);g.fill()}
+function dTower(t){let c=t.side=='p'?'#3b6fe0':'#e04040';
+ if(t.dead){g.fillStyle='#2a2320';g.beginPath();g.ellipse(t.x,t.y,t.sz*.9,t.sz*.6,0,0,7);g.fill();T('🪨',t.x,t.y,t.sz);return}
+ shadow(t.x,t.y,t.sz);let s=t.sz;RR(t.x-s,t.y-s,s*2,s*2,6,'#8d93a3','#454a58',3);RR(t.x-s+3,t.y-s+3,s*2-6,8,3,c);
+ if(t.king&&!t.active)T('💤',t.x+s-4,t.y-s-2,14);if(t.stun>0)T('❄️',t.x,t.y-s-8,16);
+ T(t.e,t.x,t.y+3,s*1.2);if(t.fl>0){g.fillStyle='rgba(255,255,255,.55)';g.fillRect(t.x-s,t.y-s,s*2,s*2)}
+ let w=s*2+10,y=t.y+s+6;RR(t.x-w/2,y,w,7,3,'#222');RR(t.x-w/2,y,Math.max(0,w*t.hp/t.max),7,3,c);T(t.inv?'∞':Math.ceil(t.hp),t.x,y+14,10)}
+function dUnit(u){let c=u.side=='p'?'#3b82ff':'#ff4a4a',bob=u.fly?Math.sin(S.time*5+u.ph)*3:Math.abs(Math.sin(u.ph))*-3;
+ let lunge=u.atk>0?-6*(u.side=='p'?1:-1):0,yy=u.y+bob+lunge-(u.fly?12:0);
+ if(u.dep>0){g.globalAlpha=.5;yy-=u.dep*30}
+ shadow(u.x,u.y,u.sz);g.strokeStyle=c;g.lineWidth=3;g.beginPath();g.ellipse(u.x,u.y+u.sz*.4,u.sz*.9,u.sz*.45,0,0,7);g.stroke();
+ if(u.rage>0){g.strokeStyle='#c4f';g.lineWidth=2;g.beginPath();g.arc(u.x,yy,u.sz+3+Math.sin(S.time*10)*2,0,7);g.stroke()}
+ g.font=(u.sz*2.1)+'px serif';g.textAlign='center';g.textBaseline='middle';g.fillStyle='#fff';g.fillText(u.e,u.x,yy);
+ if(u.fl>0){g.globalAlpha=.5;g.fillStyle='#fff';g.beginPath();g.arc(u.x,yy,u.sz,0,7);g.fill()}
+ if(u.stun>0)T('💫',u.x,yy-u.sz-8,14);if(u.charge&&u.chg>2)T('💨',u.x,yy+u.sz,14);
+ g.globalAlpha=1;if(u.hp<u.max){let w=Math.max(16,u.sz*2);RR(u.x-w/2,yy-u.sz-12,w,5,2,'#222');RR(u.x-w/2,yy-u.sz-12,w*Math.max(0,u.hp/u.max),5,2,c)}}
+function dBattle(){
+ let sx=S.sk?(Math.random()-.5)*S.sk*.4:0,sy=S.sk?(Math.random()-.5)*S.sk*.4:0;g.save();g.translate(sx,sy);
+ g.drawImage(BG,0,0);let th=S.th;
+ g.fillStyle=th.w2;g.globalAlpha=.5;for(let i=0;i<7;i++){let wx=(i*80+S.time*30)%520-20;g.fillRect(wx,RY1+6+(i%2)*10+Math.sin(S.time*3+i)*3,28,3)}g.globalAlpha=1;
+ for(let d of S.dc){g.globalAlpha=Math.min(.45,d.t/3);g.fillStyle='#111';g.beginPath();g.ellipse(d.x,d.y,d.r,d.r*.7,0,0,7);g.fill()}g.globalAlpha=1;
+ let card=sel>=0?CARDS[S.hand[sel]]:null;if(card&&!card.spell){g.fillStyle='rgba(255,255,255,.14)';if(card.any){g.fillRect(0,30,W,RY1-30);g.fillRect(0,RY2,W,AH-RY2)}else{g.fillRect(0,RY2+10,W,AH-RY2-10);
+  if(S.tw[0].dead)g.fillRect(0,235,240,RY1-235);if(S.tw[1].dead)g.fillRect(240,235,240,RY1-235)}}
+ for(let z of S.zn){g.globalAlpha=.25+.1*Math.sin(S.time*6);g.fillStyle=z.k=='poison'?'#6c2':'#b4f';g.beginPath();g.arc(z.x,z.y,z.r,0,7);g.fill();g.globalAlpha=.8;g.strokeStyle=g.fillStyle;g.lineWidth=2;g.stroke();g.globalAlpha=1;T(z.k=='poison'?'☣️':'😤',z.x,z.y,22)}
+ for(let t of S.tw)if(t.dead)dTower(t);
+ let L=S.u.filter(u=>!u.fly).sort((a,b)=>a.y-b.y).concat(S.u.filter(u=>u.fly));
+ for(let u of L)u.tw?dTower(u):dUnit(u);
+ for(let p of S.pr){g.fillStyle=p.col;g.beginPath();g.arc(p.x,p.y,p.r,0,7);g.fill();if(p.spell)T(p.spell.e,p.x,p.y,26)}
+ for(let f of S.fx){let k=f.t/f.mt;if(f.k=='ring'){g.strokeStyle=f.c;g.globalAlpha=k;g.lineWidth=4;g.beginPath();g.arc(f.x,f.y,f.r*(1.1-k*.4),0,7);g.stroke();g.fillStyle=f.c;g.globalAlpha=k*.25;g.fill();g.globalAlpha=1}
+  else if(f.k=='slash'){g.strokeStyle='#fff';g.globalAlpha=k;g.lineWidth=3;g.beginPath();g.moveTo(f.x-9,f.y-9);g.lineTo(f.x+9,f.y+9);g.stroke();g.globalAlpha=1}
+  else if(f.k=='bolt'){g.strokeStyle='#ffe';g.globalAlpha=k;g.lineWidth=4;g.beginPath();g.moveTo(f.x,f.y);for(let i=1;i<6;i++)g.lineTo(f.x+(f.x2-f.x)*i/6+(Math.random()-.5)*24,f.y+(f.y2-f.y)*i/6);g.lineTo(f.x2,f.y2);g.stroke();g.globalAlpha=1}}
+ for(let p of S.pt){g.globalAlpha=Math.max(0,p.t/p.mt);g.fillStyle=p.c;g.fillRect(p.x,p.y,p.s,p.s)}g.globalAlpha=1;
+ if(SAVE.fx)for(let f of S.ft){g.globalAlpha=Math.min(1,f.t*2);T(f.s,f.x,f.y,13,f.c);g.globalAlpha=1}
+ if(S.emo){let k=S.tw[S.emo.side=='p'?5:2];RR(k.x+20,k.y-62,50,40,10,'#fff','#333');T(S.emo.e,k.x+45,k.y-42,26)}
+ g.restore();
+ RR(180,4,120,30,15,'rgba(0,0,0,.55)');let t=S.md.surv?Math.floor(S.time):Math.max(0,Math.ceil(S.t));T((S.ot?'OT ':'')+Math.floor(t/60)+':'+String(t%60).padStart(2,'0'),240,19,20,S.t<30?'#ff6':'#fff');
+ for(let i=0;i<3;i++){g.globalAlpha=i<S.ac?1:.25;T('👑',20+i*26,18,22);g.globalAlpha=i<S.pc?1:.25;T('👑',20+i*26,AH-18,22)}g.globalAlpha=1;
+ T('ENEMY',24,36,10,'#f88');T('YOU',16,AH-36,10,'#8bf');if(S.md.boss)T('BOSS RAID',240,48,12,'#f84');
+ if(S.war)T('⚔ CLAN WAR vs '+S.foe,240,48,12,'#fa6');else if(S.friendly)T('🤝 Friendly vs '+S.foe,240,48,12,'#8cf');
+ if(AF.on)T('FARM '+(AF.n+1)+(SAVE.farmMax?'/'+SAVE.farmMax:''),240,62,12,'#7f7');
+ btn(430,4,42,34,S.paused?'▶':'❚❚',()=>{S.paused=!S.paused},'rgba(0,0,0,.6)',16);
+ btn(382,4,42,34,'x'+S.speed,()=>{S.speed=S.speed%3+1},'rgba(0,0,0,.6)',15);
+ btn(334,4,42,34,'🤖',()=>{S.auto=!S.auto;S.ban={t:1.5,s:S.auto?'AUTO PLAY ON':'AUTO PLAY OFF'}},S.auto?'#2e9e4f':'rgba(0,0,0,.6)',18);
+ btn(430,AH-44,42,34,'😀',()=>{S.emoMenu=!S.emoMenu},'rgba(0,0,0,.6)',20);
+ if(S.emoMenu)(SAVE.emo.eq).forEach((e,i)=>btn(60+i*58,AH-96,50,44,e,()=>{S.emo={side:'p',e,t:1.8};S.emoMenu=false},'#445',24));
+ if(S.ban&&S.ban.t>0){g.globalAlpha=Math.min(1,S.ban.t);RR(40,290,400,64,14,'rgba(0,0,0,.65)','#ffd84a',3);T(S.ban.s,240,322,S.ban.s.length>20?22:30,'#ffd84a');g.globalAlpha=1}
+ g.fillStyle='#1a1f33';g.fillRect(0,AH,W,H-AH);
+ T('NEXT',26,AH+7,9,'#9ab');T(CARDS[S.q[0]].e,26,AH+19,18);
+ RR(52,AH+6,360,16,8,'#2a1a3a');let w=360*S.el/10;if(w>0){let gr=g.createLinearGradient(52,0,412,0);gr.addColorStop(0,'#b030e0');gr.addColorStop(1,'#ff70ff');RR(52,AH+6,w,16,8,gr);g.fillStyle='rgba(255,255,255,.3)';g.fillRect(56,AH+9,Math.max(0,w-8),3)}
+ g.strokeStyle='rgba(0,0,0,.4)';g.lineWidth=1;for(let i=1;i<10;i++){g.beginPath();g.moveTo(52+i*36,AH+6);g.lineTo(52+i*36,AH+22);g.stroke()}
+ g.fillStyle='#c030e8';g.beginPath();g.arc(440,AH+14,16,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();T(Math.floor(S.el),440,AH+14,18);
+ if(S.warn>0)T('Not enough elixir!',240,AH-60,22,'#ff6666');
+ for(let i=0;i<4;i++){let id=S.hand[i],c=CARDS[id],x=10+i*115,y=AH+28-(sel==i?10:0);
+  cardFace(id,x,y,105,80,{on:sel==i});
+  if(S.el<c.c){g.fillStyle='rgba(0,0,0,.55)';g.fillRect(x+2,y+2,101,76*(1-S.el/c.c))}}
+ if(S.auto){g.globalAlpha=.9;RR(150,AH-30,180,22,10,'rgba(46,158,79,.85)');T('🤖 AUTO PLAY',240,AH-19,13);g.globalAlpha=1}
+ if(sel>=0&&P.drag&&P.y<AH){let c=CARDS[S.hand[sel]];if(c.spell){g.strokeStyle='#fff';g.lineWidth=2;g.beginPath();g.arc(P.x,P.y,c.rad,0,7);g.stroke()}
+  else if(!canDep(P.x,P.y,c)){g.fillStyle='rgba(255,0,0,.25)';g.beginPath();g.arc(P.x,P.y,22,0,7);g.fill()}
+  g.globalAlpha=.75;T(c.e,P.x,P.y,30);g.globalAlpha=1}
+ if(S.paused){g.fillStyle='rgba(0,0,0,.65)';g.fillRect(0,0,W,H);T('PAUSED',240,250,48,'#ffd84a');
+  btn(110,320,260,64,'▶ Resume',()=>{S.paused=false},'#2e9e4f',24);btn(110,410,260,64,'🏳 Surrender',()=>{S.paused=false;AF.on=false;end(false)},'#a44',24);
+  if(AF.on)btn(110,500,260,64,'⏹ Stop auto-farm',()=>{AF.on=false;S.paused=false;toast('Auto-farm stopped')},'#c70',22)}
+ if(S.over&&S.overT>1.2){g.fillStyle='rgba(0,0,0,.78)';g.fillRect(0,0,W,H);
+  T(S.win===null?'DRAW':S.win?'VICTORY!':'DEFEAT',240,110,54,S.win===null?'#ccc':S.win?'#ffd84a':'#ff6666');
+  T('👑 '+S.pc+'  -  '+S.ac+' 👑',240,170,30);
+  let r=S.rew;if(r.tour){T('🏟️ Tournament',240,250,22,'#fa6');T(r.tour,240,290,15,'#cde')}else if(r.friendly||r.prac){T(r.prac?'🎯 Practice session':'🤝 Friendly match vs '+S.foe,240,250,20,'#8cf');T('No rewards – just practice!',240,290,15,'#cde')}
+  else{T('💰 +'+r.gold,160,235,24,'#ffe27a');T('🏆 '+(r.tro>=0?'+':'')+r.tro,320,235,24,'#ffd84a');T('⭐ +'+r.xp+' XP',240,275,18,'#8cf')}
+  if(r.surv!==undefined)T('⏱ Survived '+r.surv+'s'+(r.newBest?'  NEW BEST!':'  (best '+SAVE.best.surv+'s)'),240,330,20,'#fa6');if(r.war!==undefined)T('⚔ War points +'+r.war+' for your clan!',240,330,20,'#fa6');
+  if(r.chest){T(CH[r.chest].e,240,345,56);T(CH[r.chest].n+' Chest earned!',240,400,20,CH[r.chest].col)}else if(r.full)T('Chest slots full – bonus gold!',240,360,16,'#fa6');
+  T('Damage dealt: '+Math.round(S.dealt),240,470,15,'#cde');T('Troops deployed: '+S.dep+'   Spells: '+S.spc,240,495,15,'#cde');T('Mode: '+S.md.n,240,520,15,'#cde');(S.xtra||[]).forEach((x,i)=>T(x,240,552+i*22,14,'#8f8'));
+  if(AF.on)T('🔁 Auto-farm '+(AF.n+1)+(SAVE.farmMax?'/'+SAVE.farmMax:'')+' – next battle starting…',240,640,16,'#7f7');
+  T(AF.on?'Tap to stop':'Tap to continue',240,700,20,'#aaa')}}
+function pos(e){let r=cv.getBoundingClientRect();return[(e.clientX-r.left)*W/r.width,(e.clientY-r.top)*H/r.height]}
+function tryPlay(x,y){let id=S.hand[sel],c=CARDS[id];if(S.el<c.c){S.warn=1.2;snd(110,.12);return}
+ if(!c.spell&&!canDep(x,y,c)){S.warn=1.2;return}
+ play('p',id,Math.max(15,Math.min(465,x)),Math.min(y,AH-10),lvl(id));S.el-=c.c;let nx=S.q.shift();S.q.push(id);S.hand[sel]=nx;sel=-1}
+cv.addEventListener('pointerdown',e=>{let[x,y]=pos(e);P.x=x;P.y=y;P.sx=x;P.sy=y;P.mv=0;P.down=true;P.sc0=scy;
+ if(scr!='battle'||!S)return;
+ if(S.over){if(S.overT>1.2){if(AF.on){AF.on=false;AF.sum={n:AF.n+1,gold:SAVE.gold-AF.g0,wins:SAVE.wins-AF.w0,up:0};housekeep()}go(S.war||S.friendly?'clan':(S.tour?'tour':'home'));S=null}return}
+ if(hitBT(x,y))return;if(S.paused)return;
+ if(y>AH+20){let i=Math.floor((x-10)/115);if(i>=0&&i<4){sel=sel==i?-1:i;P.drag=true}return}
+ if(y<AH&&sel>=0)tryPlay(x,y)});
+cv.addEventListener('pointermove',e=>{let[x,y]=pos(e);P.x=x;P.y=y;if(P.down&&scr!='battle'){P.mv=Math.max(P.mv,Math.hypot(x-P.sx,y-P.sy));if(SCROLLS[scr])scy=Math.max(0,Math.min(scMax,P.sc0-(y-P.sy)))}});
+addEventListener('pointerup',e=>{let was=P.down;P.down=false;
+ if(scr!='battle'){if(was&&P.mv<10)hitBT(P.sx,P.sy);return}
+ if(P.drag){P.drag=false;let[x,y]=pos(e);P.x=x;P.y=y;if(S&&!S.paused&&!S.over&&sel>=0&&y<AH&&y>200)tryPlay(x,y)}});
+addEventListener('wheel',e=>{if(SCROLLS[scr])scy=Math.max(0,Math.min(scMax,scy+e.deltaY))},{passive:true});
+
+const BASEV={c:4,r:20,e:120,l:600};
+function MK(){if(!SAVE.mk)SAVE.mk={ix:{},h:{},L:[],M:[],O:[],last:Date.now(),earned:0,sold:0,bought:0,deals:0,autoSell:false,autoBuy:false};let m=SAVE.mk;if(!m.L.length)for(let i=0;i<10;i++)newListing(m);return m}
+function fair(id){let m=SAVE.mk||MK();return Math.max(1,Math.round(BASEV[CARDS[id].rar]*(m.ix[id]||1)))}
+function newListing(m){let id=Math.floor(Math.random()*CARDS.length),rar=CARDS[id].rar,q=Math.max(1,Math.round({c:20,r:6,e:2,l:1}[rar]*(.3+Math.random()))),pr=Math.max(1,Math.round(BASEV[rar]*(m.ix[id]||1)*(.85+Math.random()*.4)));
+ m.L.push({id,n:q,pr,by:rnd(WD().players).n})}
+function gainCards(id,n){SAVE.cp[id]=(SAVE.cp[id]||0)+n;if(!SAVE.un.includes(id)){SAVE.un.push(id);toast(CARDS[id].n+' unlocked!')}}
+function newOffer(m){let have=SAVE.un.filter(id=>(SAVE.cp[id]||0)>=1);if(!have.length)return;let wid=rnd(have),wn=1+Math.floor(Math.random()*Math.min(5,SAVE.cp[wid])),val=fair(wid)*wn,gid=Math.floor(Math.random()*CARDS.length);if(gid==wid)return;
+ let gn=Math.max(1,Math.round(val*(.8+Math.random()*.5)/fair(gid))),cm=SAVE.clan.id>=0?members(SAVE.clan.id):[];
+ m.O.push({from:cm.length&&Math.random()<.5?rnd(cm).p.n:rnd(WD().players).n,give:{id:gid,n:gn},want:{id:wid,n:wn},t:12})}
+function mkTick(n){let m=MK();for(let k=0;k<n;k++){
+ for(let id=0;id<CARDS.length;id++){let v=m.ix[id]||1;v*=1+(Math.random()-.5)*.08+(1-v)*.03;v=Math.max(.5,Math.min(2,v));m.ix[id]=v;let h=m.h[id]=m.h[id]||[];h.push(+v.toFixed(3));if(h.length>14)h.shift()}
+ if(m.L.length<14&&Math.random()<.6)newListing(m);
+ if(m.L.length>4&&Math.random()<.3)m.L.splice(Math.floor(Math.random()*m.L.length),1);
+ for(let l of m.L)if(Math.random()<.3)l.pr=Math.max(1,Math.round(l.pr*(1+(Math.random()-.5)*.1)));
+ for(let s of m.M){if(s.n<=0)continue;let ratio=s.pr/fair(s.id),p=Math.max(.03,Math.min(.7,.6-(ratio-1)*1.6));
+  if(Math.random()<p){let q=Math.min(s.n,1+Math.floor(Math.random()*3)),gold=Math.round(s.pr*q*.95);s.n-=q;s.sold+=q;SAVE.gold+=gold;m.earned+=gold;m.sold+=q;m.deals++;qadd('trade');toast('Sold '+q+'x '+CARDS[s.id].n+'  +'+gold+'💰')}}
+ m.M=m.M.filter(s=>s.n>0);
+ m.O.forEach(o=>o.t--);m.O=m.O.filter(o=>o.t>0);if(m.O.length<4&&Math.random()<.3)newOffer(m)}
+ m.last=Date.now();save()}
+function mkCatch(){let m=MK(),n=Math.min(20,Math.floor((Date.now()-m.last)/20000));if(n>0)mkTick(n)}
+function buyListing(l,q){let m=MK();q=Math.min(q,l.n);let cost=l.pr*q;if(SAVE.gold<cost){toast('Need '+cost+' gold');return}SAVE.gold-=cost;l.n-=q;gainCards(l.id,q);m.deals++;m.bought=(m.bought||0)+q;qadd('trade');if(l.n<=0)m.L=m.L.filter(x=>x!==l);toast('Bought '+q+'x '+CARDS[l.id].n);snd(700,.1,'triangle');save()}
+let MS={id:-1,n:1,pr:0},PT={g:-1,w:0,n:1},mtab=0;
+function listCard(){let m=MK(),id=MS.id;if(id<0)return;if((SAVE.cp[id]||0)<MS.n||MS.n<1){toast('Not enough spare copies');return}if(m.M.length>=5){toast('Max 5 active listings');return}
+ SAVE.cp[id]-=MS.n;m.M.push({id,n:MS.n,pr:MS.pr||fair(id),sold:0});save();toast('Listed '+MS.n+'x '+CARDS[id].n);MS.n=1}
+function cancelListing(s){let m=MK();gainCards(s.id,s.n);m.M=m.M.filter(x=>x!==s);save()}
+function quickSell(id,n){let have=SAVE.cp[id]||0;n=Math.min(n,have);if(n<=0){toast('No spare copies');return}let gold=Math.round(fair(id)*.85*n),m=MK();SAVE.cp[id]-=n;SAVE.gold+=gold;m.earned+=gold;m.sold+=n;m.deals++;qadd('trade');toast('Quick-sold '+n+'x '+CARDS[id].n+' for '+gold+'💰');save()}
+function acceptOffer(o){let m=MK();if((SAVE.cp[o.want.id]||0)<o.want.n){toast('Not enough '+CARDS[o.want.id].n+' copies');return}SAVE.cp[o.want.id]-=o.want.n;gainCards(o.give.id,o.give.n);m.O=m.O.filter(x=>x!==o);m.deals++;qadd('trade');toast('Trade complete with '+o.from+'!');save()}
+function sendOffer(){let g_=PT.g,w_=PT.w;if(g_==w_){toast('Pick two different cards');return}let fg=fair(g_)*PT.n,gq=Math.max(1,Math.floor(fg/fair(w_))),ratio=fg/(fair(w_)*gq),p=ratio>=1.05?.85:ratio>=.95?.6:ratio>=.85?.3:.05,who=rnd(WD().players).n;
+ if(Math.random()<p){SAVE.cp[g_]-=PT.n;gainCards(w_,gq);let m=MK();m.deals++;qadd('trade');toast(who+' accepted! +'+gq+'x '+CARDS[w_].n)}else toast(who+' declined your offer');save()}
+function autoTrade(phase){let m=MK();
+ if(phase==1&&m.autoBuy){for(let id of SAVE.deck){let l=lvl(id);if(l>=10)continue;let short=CPN[l-1]-(SAVE.cp[id]||0);if(short<=0)continue;
+   for(let ls of m.L.slice()){if(ls.id!=id||short<=0)continue;if(ls.pr>fair(id)*1.15)continue;let q=Math.min(short,ls.n);if(SAVE.gold-ls.pr*q<300)continue;buyListing(ls,q);short-=q}}}
+ if(phase==2&&m.autoSell){for(let id of SAVE.un){let l=lvl(id),need=l<10?CPN[l-1]:0,spare=(SAVE.cp[id]||0)-need;if(spare>0)quickSell(id,spare)}}}
+function dMarket(){dBg();T('CARD MARKET',240,28,26,'#ffd84a');btn(10,10,60,36,'⬅',()=>go('shop'),'#667',16);T('💰 '+SAVE.gold,430,28,15,'#ffe27a');
+ let m=MK();tabs(['🛒 Buy','💰 Sell','🔄 Trades','📈 Prices'],mtab,i=>mtab=i,54);
+ btn(10,94,226,34,'🤖 Auto-sell spare: '+(m.autoSell?'ON':'OFF'),()=>{m.autoSell=!m.autoSell;save()},m.autoSell?'#2e9e4f':'#445',12);
+ btn(244,94,226,34,'🤖 Auto-buy needed: '+(m.autoBuy?'ON':'OFF'),()=>{m.autoBuy=!m.autoBuy;save()},m.autoBuy?'#2e9e4f':'#445',12);
+ [mBuy,mSell,mTrades,mPrices][mtab]();nav('shop')}
+function mBuy(){let m=MK(),L=m.L.slice().sort((a,b)=>a.pr/fair(a.id)-b.pr/fair(b.id));scBegin(134,722,L.length*78+10);
+ L.forEach((l,k)=>{let y=140+k*78;if(y+74<scy+134||y>scy+722)return;let f=fair(l.id),r=l.pr/f,c=CARDS[l.id];RR(10,y,460,72,12,'#273154',RC[c.rar]);T(c.e,40,y+30,30);T(c.n+'  x'+l.n,76,y+18,15,'#fff','left');T('by '+l.by+' • you own '+(SAVE.cp[l.id]||0),76,y+38,11,'#9ab','left',false);
+  T(l.pr+'💰 each  ('+(r<1?'▼'+Math.round((1-r)*100)+'% deal':'▲'+Math.round((r-1)*100)+'%')+')',76,y+58,12,r<1?'#7f7':'#fa6','left');
+  btn(300,y+8,74,56,'Buy 1',()=>buyListing(l,1),SAVE.gold>=l.pr?'#2e9e4f':'#555',13);btn(380,y+8,84,56,'Buy '+Math.min(l.n,5),()=>buyListing(l,5),SAVE.gold>=l.pr?'#e8a020':'#555',13)});
+ if(!L.length)T('No listings right now…',240,200,15,'#9ab');scEnd()}
+function mSell(){let m=MK(),owned=CARDS.map((_,i)=>i).filter(i=>(SAVE.cp[i]||0)>0);if(MS.id<0||!(SAVE.cp[MS.id]>0)){MS.id=owned.length?owned[0]:-1;MS.n=1;MS.pr=0}
+ scBegin(134,722,780);let y=140;RR(10,y,460,236,12,'#273154','#445');
+ if(MS.id<0){T('You have no spare card copies.',240,y+80,15,'#cde');T('Get copies from chests, clan donations or the shop.',240,y+110,12,'#9ab',null,false)}
+ else{let id=MS.id,c=CARDS[id],have=SAVE.cp[id],f=fair(id);MS.n=Math.max(1,Math.min(MS.n,have));if(!MS.pr)MS.pr=f;
+  btn(18,y+10,48,44,'◀',()=>{let i=owned.indexOf(id);MS.id=owned[(i+owned.length-1)%owned.length];MS.n=1;MS.pr=0},'#445',16);btn(414,y+10,48,44,'▶',()=>{let i=owned.indexOf(id);MS.id=owned[(i+1)%owned.length];MS.n=1;MS.pr=0},'#445',16);
+  T(c.e+' '+c.n,240,y+24,20,RC[c.rar]);T('You have '+have+' copies • fair price '+f+'💰',240,y+48,12,'#cde');
+  T('Quantity',24,y+86,13,'#fff','left');btn(130,y+66,46,38,'−',()=>{MS.n=Math.max(1,MS.n-1)},'#445',18);T(MS.n,210,y+86,18);btn(244,y+66,46,38,'+',()=>{MS.n=Math.min(have,MS.n+1)},'#445',18);btn(298,y+66,70,38,'Max',()=>{MS.n=have},'#445',13);
+  T('Price each',24,y+130,13,'#fff','left');btn(130,y+110,46,38,'−',()=>{MS.pr=Math.max(1,Math.round(MS.pr*.9))},'#445',18);T(MS.pr+'💰',210,y+130,16,'#ffd84a');btn(244,y+110,46,38,'+',()=>{MS.pr=Math.max(MS.pr+1,Math.round(MS.pr*1.1))},'#445',18);btn(298,y+110,70,38,'Fair',()=>{MS.pr=f},'#445',13);
+  let ratio=MS.pr/f,p=Math.round(Math.max(.03,Math.min(.7,.6-(ratio-1)*1.6))*100);
+  T('Sale chance per tick ≈ '+p+'%  •  you receive '+Math.round(MS.pr*MS.n*.95)+'💰 (5% fee)',240,y+164,12,p>40?'#7f7':'#fa6');
+  btn(18,y+180,272,46,'📤 List for sale',listCard,'#2e9e4f',16);btn(298,y+180,164,46,'⚡ Quick sell',()=>quickSell(id,MS.n),'#e8a020',14)}
+ y+=250;T('YOUR LISTINGS ('+m.M.length+'/5)',240,y,13,'#cde');y+=14;
+ m.M.forEach(s=>{RR(10,y,460,60,10,'#273154','#445');T(CARDS[s.id].e+' '+CARDS[s.id].n+' x'+s.n,20,y+18,14,'#fff','left');T(s.pr+'💰 each • sold '+s.sold+' • fair '+fair(s.id),20,y+42,11,'#cde','left',false);btn(350,y+9,110,42,'Cancel',()=>cancelListing(s),'#a44',13);y+=66});
+ if(!m.M.length)T('No active listings',240,y+14,12,'#9ab',null,false);
+ T('Lifetime: earned '+m.earned+'💰 • '+m.deals+' deals',240,y+50,11,'#789',null,false);scEnd()}
+function mTrades(){let m=MK(),owned=CARDS.map((_,i)=>i).filter(i=>(SAVE.cp[i]||0)>0);scBegin(134,722,230+m.O.length*92+60);let y=140;
+ RR(10,y,460,206,12,'#273154','#7a3be0');T('Propose a swap to a trader',240,y+16,14,'#ffd84a');
+ if(!owned.length)T('You need spare copies to trade.',240,y+100,13,'#9ab');
+ else{if(PT.g<0||!(SAVE.cp[PT.g]>0)){PT.g=owned[0];PT.n=1}PT.n=Math.max(1,Math.min(PT.n,SAVE.cp[PT.g]));
+  let g_=PT.g,w_=PT.w,fg=fair(g_)*PT.n,gq=Math.max(1,Math.floor(fg/fair(w_))),ratio=fg/(fair(w_)*gq);
+  T('YOU GIVE',120,y+38,11,'#f88');T('YOU GET',360,y+38,11,'#8f8');
+  btn(14,y+50,40,40,'◀',()=>{let i=owned.indexOf(PT.g);PT.g=owned[(i+owned.length-1)%owned.length];PT.n=1},'#445',14);btn(186,y+50,40,40,'▶',()=>{let i=owned.indexOf(PT.g);PT.g=owned[(i+1)%owned.length];PT.n=1},'#445',14);
+  btn(254,y+50,40,40,'◀',()=>{PT.w=(PT.w+CARDS.length-1)%CARDS.length},'#445',14);btn(426,y+50,40,40,'▶',()=>{PT.w=(PT.w+1)%CARDS.length},'#445',14);
+  T(CARDS[g_].e,120,y+68,32);T(CARDS[g_].n+' (own '+SAVE.cp[g_]+')',120,y+100,12);T(CARDS[w_].e,360,y+68,32);T(CARDS[w_].n,360,y+100,12);T('⇄',240,y+68,24,'#ffd84a');
+  btn(40,y+112,40,34,'−',()=>{PT.n=Math.max(1,PT.n-1)},'#445',16);T('x'+PT.n,120,y+129,16);btn(160,y+112,40,34,'+',()=>{PT.n=Math.min(SAVE.cp[PT.g],PT.n+1)},'#445',16);T('x'+gq,360,y+129,16,'#7f7');
+  T('Fairness '+Math.round(ratio*100)+'%  •  accept chance ≈ '+Math.round((ratio>=1.05?.85:ratio>=.95?.6:ratio>=.85?.3:.05)*100)+'%',240,y+160,12,ratio>=.95?'#7f7':'#fa6');
+  btn(110,y+168,260,34,'📨 Send offer',sendOffer,'#7a3be0',15)}
+ y+=222;T('INCOMING TRADE OFFERS',240,y,13,'#cde');y+=14;
+ m.O.forEach(o=>{RR(10,y,460,86,12,'#273154','#445');T(o.from+' offers',20,y+14,12,'#cde','left');T(CARDS[o.give.id].e+' x'+o.give.n+'  ⇄  '+CARDS[o.want.id].e+' x'+o.want.n,20,y+42,18,'#fff','left');
+  let v=Math.round(fair(o.give.id)*o.give.n/(fair(o.want.id)*o.want.n)*100);T('Value for you '+v+'% • expires in '+o.t+' ticks',20,y+68,11,v>=100?'#7f7':'#fa6','left',false);
+  btn(300,y+10,78,62,'Accept',()=>acceptOffer(o),(SAVE.cp[o.want.id]||0)>=o.want.n?'#2e9e4f':'#555',13);btn(384,y+10,78,62,'Decline',()=>{m.O=m.O.filter(x=>x!==o);save()},'#a44',13);y+=92});
+ if(!m.O.length)T('No offers right now – check back soon',240,y+14,12,'#9ab',null,false);scEnd()}
+function mPrices(){let m=MK(),L=CARDS.map((_,i)=>i).sort((a,b)=>'lerc'.indexOf(CARDS[a].rar)-'lerc'.indexOf(CARDS[b].rar)||a-b);scBegin(134,722,L.length*50+10);
+ L.forEach((id,k)=>{let y=140+k*50;if(y+46<scy+134||y>scy+722)return;let c=CARDS[id],h=m.h[id]||[1,1],d=h[h.length-1]-h[h.length-2],own=SAVE.cp[id]||0;hbox(10,y,460,46,()=>{if(own>0){MS.id=id;MS.n=1;MS.pr=0;mtab=1;scy=0}else toast('You have no copies of '+c.n)});
+  RR(10,y,460,46,10,'#273154',RC[c.rar]);T(c.e,34,y+23,24);T(c.n,60,y+16,13,'#fff','left');T('own '+own+(SAVE.un.includes(id)?'':' • locked'),60,y+34,10,'#9ab','left',false);
+  g.strokeStyle=d>=0?'#6f6':'#f77';g.lineWidth=2;g.beginPath();h.forEach((v,i)=>{let px=230+i*8,py=y+40-(v-.5)/1.5*34;i?g.lineTo(px,py):g.moveTo(px,py)});g.stroke();
+  T(fair(id)+'💰',390,y+16,15,'#ffd84a','left');T((d>=0?'▲ ':'▼ ')+Math.abs(Math.round(d*100))+'%',390,y+34,11,d>=0?'#6f6':'#f77','left')});
+ scEnd()}
+
+
+function bakList(){try{return JSON.parse(localStorage.getItem('arenaclash5_baks'))||[]}catch(e){return[]}}
+function makeBackup(label){try{let s=JSON.stringify(SAVE),l=bakList();if(label=='auto'&&l.length&&l[0].s===s.length&&l[0].gold===SAVE.gold)return false;let t=Math.max(Date.now(),l.length?l[0].t+1:0);
+ localStorage.setItem('arenaclash5_bak_'+t,s);l.unshift({t,label,s:s.length,tro:SAVE.tro,gold:SAVE.gold,w:SAVE.wins});
+ while(l.length>6){let o=l.pop();localStorage.removeItem('arenaclash5_bak_'+o.t)}localStorage.setItem('arenaclash5_baks',JSON.stringify(l));SV.bakT=Date.now();return true}catch(e){return false}}
+function restoreBackup(t){try{let o=JSON.parse(localStorage.getItem('arenaclash5_bak_'+t));if(!o||!Array.isArray(o.deck))throw 0;makeBackup('before restore');SAVE=Object.assign(defSave(),o);save();go('home');toast('Backup restored!')}catch(e){toast('That backup is damaged')}}
+function applyImport(txt){try{let o=JSON.parse(txt);if(!o||!Array.isArray(o.deck)||!Array.isArray(o.un)||typeof o.gold!='number'||typeof o.tro!='number')throw 0;makeBackup('before import');SAVE=Object.assign(defSave(),o);save();go('home');toast('Save imported!')}catch(e){toast('Invalid save data')}}
+function exportSave(){try{let b=new Blob([JSON.stringify(SAVE)],{type:'application/json'}),a=document.createElement('a');a.href=URL.createObjectURL(b);a.download='arena-clash-save-'+new Date().toISOString().slice(0,10)+'.json';document.body.appendChild(a);a.click();a.remove();toast('Save file exported')}catch(e){toast('Export failed')}}
+function importSave(){let i=document.createElement('input');i.type='file';i.accept='.json,application/json';i.onchange=()=>{let f=i.files[0];if(!f)return;let r=new FileReader();r.onload=()=>applyImport(String(r.result));r.readAsText(f)};i.click()}
+function copyCode(){let c=btoa(unescape(encodeURIComponent(JSON.stringify(SAVE))));try{navigator.clipboard.writeText(c).then(()=>toast('Save code copied!'),()=>prompt('Copy your save code:',c))}catch(e){prompt('Copy your save code:',c)}}
+function pasteCode(){let c=prompt('Paste your save code:');if(!c)return;try{applyImport(decodeURIComponent(escape(atob(c.trim()))))}catch(e){toast('Invalid code')}}
+function autoSaveTick(dt){SV.t+=dt;SV.flash=Math.max(0,SV.flash-dt);if(SV.t>15){SV.t=0;if(SAVE.autoSave!==false){save();SV.flash=1.5}}
+ if(SAVE.bakMin&&Date.now()-SV.bakT>SAVE.bakMin*60000){SV.bakT=Date.now();makeBackup('auto')}}
+function dSaves(){dBg();T('SAVE & BACKUP',240,28,26,'#ffd84a');btn(10,10,60,36,'⬅',()=>go('settings'),'#667',16);
+ scBegin(56,790,860);let y=64,kb=Math.round(JSON.stringify(SAVE).length/1024),ago=Math.max(0,Math.round((Date.now()-SV.last)/1000));
+ RR(10,y,460,96,12,'#273154','#445');T('💾 Last saved '+ago+'s ago • '+kb+' KB',24,y+20,14,'#fff','left');T('Autosaves every 15s and when you leave the page',24,y+40,11,'#9ab','left',false);
+ btn(20,y+52,206,34,'Autosave: '+(SAVE.autoSave!==false?'ON':'OFF'),()=>{SAVE.autoSave=SAVE.autoSave===false;save()},SAVE.autoSave!==false?'#2e9e4f':'#a44',13);
+ btn(236,y+52,224,34,'Auto-backup: '+(SAVE.bakMin?'every '+SAVE.bakMin+' min':'OFF'),()=>{let o=[5,10,30,0];SAVE.bakMin=o[(o.indexOf(SAVE.bakMin)+1)%o.length];save()},SAVE.bakMin?'#3b7de0':'#a44',12);y+=110;
+ [['💾 Save now',()=>{save();SV.flash=1.5;toast('Game saved')},'#2e9e4f'],['🗂 Backup now',()=>{toast(makeBackup('manual')?'Backup created':'Backup failed')},'#3b7de0'],['⬇ Export file',exportSave,'#e8a020'],['⬆ Import file',importSave,'#e8a020'],['📋 Copy save code',copyCode,'#7a3be0'],['📥 Paste save code',pasteCode,'#7a3be0']].forEach((b,i)=>btn(10+(i%2)*236,y+Math.floor(i/2)*58,224,48,b[0],b[1],b[2],14));y+=182;
+ T('BACKUPS (newest first, keeps 6)',240,y,13,'#cde');y+=14;let l=bakList();
+ l.forEach(b=>{RR(10,y,460,62,10,'#273154','#445');T((b.label||'auto')+' • '+new Date(b.t).toLocaleString(),20,y+18,12,'#fff','left');T('🏆 '+b.tro+'  💰 '+b.gold+'  🏅 '+b.w+' wins • '+Math.round(b.s/1024)+' KB',20,y+42,11,'#9ab','left',false);
+  btn(350,y+10,110,42,'Restore',()=>{if(confirm('Restore this backup? Your current progress is backed up first.'))restoreBackup(b.t)},'#e8452c',13);y+=68});
+ if(!l.length)T('No backups yet — one is made automatically',240,y+16,12,'#9ab',null,false);scEnd()}
+try{if(typeof document.addEventListener=='function')document.addEventListener('visibilitychange',()=>{if(document.hidden)save()});if(typeof addEventListener=='function'){addEventListener('pagehide',()=>save());addEventListener('beforeunload',()=>save())}}catch(e){}
+try{makeBackup('auto')}catch(e){}
+
+
+function today(){return new Date().toDateString()}
+function yest(){return new Date(Date.now()-864e5).toDateString()}
+function randCardR(rar){return rnd(CARDS.map((_,i)=>i).filter(i=>CARDS[i].rar==rar))}
+function giveReward(r){let m=[];if(r.g){SAVE.gold+=r.g;m.push('+'+r.g+'💰')}if(r.ch){if(giveChest(r.ch))m.push(CH[r.ch].n+' chest');else{SAVE.gold+=60;m.push('+60💰')}}if(r.cp){let id=randCardR(r.cp.rar);gainCards(id,r.cp.n);m.push(r.cp.n+'x '+CARDS[id].n)}return m.join(' ')}
+function rwText(r){let m=[];if(r.g)m.push(r.g+'💰');if(r.ch)m.push(CH[r.ch].e+' '+CH[r.ch].n);if(r.cp)m.push('🃏 x'+r.cp.n+' '+RN[r.cp.rar]);return m.join(' + ')}
+function back(to){btn(10,10,60,36,'⬅',()=>go(to||'hub'),'#667',16)}
+const MST=[25,100,300,800];
+function masteryLv(id){let n=(SAVE.mast||{})[id]||0;return MST.filter(x=>n>=x).length}
+function trackUse(id){let M=SAVE.mast=SAVE.mast||{},b=masteryLv(id);M[id]=(M[id]||0)+1;let a=masteryLv(id);if(a>b){SAVE.gold+=150*a;toast('★ '+CARDS[id].n+' mastery '+a+'!  +'+150*a+'💰')}}
+function setSlot(i){let cur=SAVE.slot||0;SAVE.decks=SAVE.decks||[null,null,null,null,null];SAVE.decks[cur]=SAVE.deck.slice();SAVE.slot=i;SAVE.deck=SAVE.decks[i]?SAVE.decks[i].slice():SAVE.deck.slice();save();toast('Deck '+(i+1)+' selected')}
+const LOGIN=[{g:100},{g:150},{ch:'wood'},{g:250},{ch:'silver'},{g:400},{ch:'gold',g:300}];
+function loginState(){let L=SAVE.login;if(L.last==today())return{can:false,streak:L.streak};return{can:true,streak:L.last==yest()?L.streak:0}}
+function claimLogin(){let s=loginState();if(!s.can)return;let L=SAVE.login;L.streak=s.streak+1;L.last=today();toast('Day '+L.streak+': '+giveReward(LOGIN[(L.streak-1)%7]));snd(800,.2,'triangle');save()}
+const PT_MAX=30;
+const passRw=t=>{let r={g:50+t*10};if(t%5==0)r.ch=['wood','silver','silver','gold','gold','magic'][t/5-1];if(t%10==0)r.cp={n:12,rar:t==30?'l':'e'};return r};
+const passPrem=t=>({g:30*t,cp:{n:3,rar:'r'}});
+const ptier=()=>Math.min(PT_MAX,Math.floor(SAVE.pass.pts/100));
+function passClaimable(){let t=ptier();for(let k=1;k<=t;k++)if(!SAVE.pass.c[k]||(SAVE.pass.prem&&!SAVE.pass.p[k]))return true;return false}
+function claimPass(k,pr){if(ptier()<k)return;if(pr){if(!SAVE.pass.prem||SAVE.pass.p[k])return;SAVE.pass.p[k]=1;toast('Premium: '+giveReward(passPrem(k)))}else{if(SAVE.pass.c[k])return;SAVE.pass.c[k]=1;toast('Tier '+k+': '+giveReward(passRw(k)))}save()}
+const ROAD=[{t:50,g:100},{t:100,ch:'wood'},{t:200,g:200},{t:300,ch:'silver'},{t:450,g:300},{t:600,ch:'gold'},{t:800,g:500},{t:1000,ch:'gold',g:300},{t:1250,g:800},{t:1500,ch:'magic'},{t:2000,g:1500},{t:2500,ch:'magic',g:2000}];
+function roadClaimable(){return ROAD.some(r=>SAVE.tro>=r.t&&!SAVE.road[r.t])}
+function claimRoad(r){if(SAVE.tro<r.t||SAVE.road[r.t])return;SAVE.road[r.t]=1;toast(giveReward(r));save()}
+function claimAllFree(){if(loginState().can)claimLogin();for(let k=1;k<=ptier();k++){claimPass(k,0);if(SAVE.pass.prem)claimPass(k,1)}for(let r of ROAD)claimRoad(r)}
+const SEG=[{l:'50💰',r:{g:50},w:30},{l:'100💰',r:{g:100},w:25},{l:'200💰',r:{g:200},w:15},{l:'📦 Wood',r:{ch:'wood'},w:12},{l:'🪙 Silver',r:{ch:'silver'},w:8},{l:'🃏 x5',r:{cp:{n:5,rar:'r'}},w:6},{l:'500💰',r:{g:500},w:3},{l:'🏆 Gold',r:{ch:'gold'},w:1}];
+let SP={a:0,on:false,t:0,a0:0,A:0,i:0};
+function spinDaily(){if(SAVE.spin.day!=today()){SAVE.spin.day=today();SAVE.spin.tok++;save()}}
+function startSpin(){if(SP.on)return;if(SAVE.spin.tok<=0){toast('No spin tokens – win battles!');return}SAVE.spin.tok--;let tot=SEG.reduce((a,s)=>a+s.w,0),r=Math.random()*tot,i=0;for(;i<SEG.length;i++){r-=SEG[i].w;if(r<=0)break}if(i>=SEG.length)i=SEG.length-1;
+ let base=-(i+.5)*Math.PI/4;SP.a0=SP.a;SP.A=base+2*Math.PI*Math.ceil((SP.a+10*Math.PI-base)/(2*Math.PI));SP.t=0;SP.on=true;SP.i=i;snd(500,.1)}
+function spinUpd(dt){if(!SP.on)return;SP.t+=dt;let k=Math.min(1,SP.t/4);SP.a=SP.a0+(SP.A-SP.a0)*(1-Math.pow(1-k,3));if(Math.random()<.2)snd(300+Math.random()*300,.03,'square',.01);
+ if(k>=1){SP.on=false;SP.a=SP.A%(2*Math.PI);toast('🎡 '+giveReward(SEG[SP.i].r));save()}}
+const MODS_=[{n:'Giant Mode',ds:'All troops have 2x HP',hp:2},{n:'Glass Cannons',ds:'Troops deal 2x damage but have half HP',d:2,hp:.5},{n:'Elixir Frenzy',ds:'Elixir flows 3x faster',em:3},{n:'Swarm Day',ds:'Every troop card spawns +1 unit',cnt:1},{n:'Slow Motion',ds:'Troops move 40% slower',sp:.6},{n:'Speed Rush',ds:'Troops move 50% faster',sp:1.5}];
+function dailyMod(){return MODS_[Math.floor(Date.now()/864e5)%MODS_.length]}
+function endExtras(w){S.xtra=[];let st=SAVE.stat;st.dmg+=Math.round(S.dealt);st.dep+=S.dep;st.spc+=S.spc;st.tow+=S.pc;
+ SAVE.hist.unshift({t:Date.now(),w,pc:S.pc,ac:S.ac,m:S.md.n+(S.daily?' ⚡':''),dmg:Math.round(S.dealt)});SAVE.hist=SAVE.hist.slice(0,20);
+ let pp=15+(w===true?25:0);SAVE.pass.pts+=pp;S.xtra.push('🎫 Battle Pass +'+pp+' pts');
+ if(w===true&&SAVE.wins%3==0){SAVE.spin.tok++;S.xtra.push('🎡 +1 Spin token')}
+ if(S.daily&&w===true&&SAVE.daily.day!=today()){SAVE.daily.day=today();S.xtra.push('⚡ Daily Challenge: '+giveReward({g:300,ch:'silver'}))}
+ else if(S.daily&&w!==true)S.xtra.push('⚡ Win the challenge for a bonus!')}
+const TITLES=[{n:'Rookie',d:'Everyone starts here',f:()=>true},{n:'Tower Crusher',d:'Destroy 25 towers',f:()=>SAVE.stat.tow>=25},{n:'Win Machine',d:'Win 25 battles',f:()=>SAVE.wins>=25},{n:'Collector',d:'Unlock 40 cards',f:()=>SAVE.un.length>=40},{n:'Trader',d:'Make 20 market deals',f:()=>SAVE.mk&&SAVE.mk.deals>=20},{n:'War Hero',d:'Win 2 clan wars',f:()=>(SAVE.warWins||0)>=2},{n:'Generous',d:'Donate 50 cards',f:()=>(SAVE.clan.don||0)>=50},{n:'Champion',d:'Reach 1000 trophies',f:()=>SAVE.tro>=1000},{n:'Dedicated',d:'7-day login streak',f:()=>SAVE.login.streak>=7},{n:'Tycoon',d:'Hold 10000 gold',f:()=>SAVE.gold>=10000},{n:'Pass Master',d:'Reach Battle Pass tier 30',f:()=>ptier()>=30},{n:'Master',d:'Get 3 mastery stars on any card',f:()=>Object.keys(SAVE.mast||{}).some(k=>masteryLv(+k)>=3)}];
+function hubAlert(){return loginState().can||passClaimable()||roadClaimable()||SAVE.spin.tok>0||SAVE.spin.day!=today()||SAVE.daily.day!=today()}
+function dHub(){dBg();spinDaily();T('MENU',240,30,28,'#ffd84a');back('home');
+ let md=MODES.findIndex(m=>m.prac);
+ [['🎁','Daily Reward',()=>go('daily'),loginState().can],['🎫','Battle Pass',()=>go('pass'),passClaimable()],['🛣️','Trophy Road',()=>go('road'),roadClaimable()],['🎡','Daily Spin',()=>go('spin'),SAVE.spin.tok>0],['⚡','Daily Challenge',()=>go('challenge'),SAVE.daily.day!=today()],['🎯','Practice Mode',()=>{let pm=SAVE.mode;SAVE.mode=md;startBattle(false);SAVE.mode=pm},false],['📊','Stats & History',()=>go('stats'),false],['👤','Profile & Titles',()=>go('profile'),false],['🏪','Card Market',()=>go('market'),false],['💾','Save & Backup',()=>go('saves'),false]]
+ .forEach((o,i)=>{let x=10+(i%2)*236,y=58+Math.floor(i/2)*128;btn(x,y,224,112,'',o[2],'#273154',16);T(o[0],x+112,y+42,42);T(o[1],x+112,y+88,16);if(o[3]){g.fillStyle='#f33';g.beginPath();g.arc(x+206,y+18,10,0,7);g.fill();T('!',x+206,y+18,13)}})}
+function dDaily(){dBg();T('DAILY REWARD',240,30,26,'#ffd84a');back();let s=loginState(),done=s.can?s.streak%7:(SAVE.login.streak%7||7);
+ T('🔥 Streak: '+(s.can?s.streak:SAVE.login.streak)+' days',240,84,18,'#ffe27a');
+ LOGIN.forEach((r,i)=>{let x=10+(i%4)*118,y=120+Math.floor(i/4)*170,isN=s.can&&i==done;RR(x,y,108,150,12,i<done?'#1d4a2c':'#273154',isN?'#ffd84a':'#445',isN?4:2);T('Day '+(i+1),x+54,y+16,13,'#cde');T(r.ch?CH[r.ch].e:'💰',x+54,y+62,36);T(rwText(r),x+54,y+108,10,'#fff');if(i<done)T('✔',x+54,y+132,18,'#6f6')});
+ btn(100,480,280,64,s.can?'🎁 CLAIM TODAY':'Come back tomorrow',claimLogin,s.can?'#2e9e4f':'#555',22);T('Miss a day and your streak resets!',240,580,12,'#9ab',null,false)}
+function dPass(){dBg();T('BATTLE PASS',240,28,26,'#ffd84a');back();
+ let t=ptier(),into=SAVE.pass.pts%100;RR(20,54,440,18,9,'#111');RR(20,54,440*(t>=PT_MAX?1:into/100),18,9,'#4af');T('Tier '+t+'/'+PT_MAX+' • '+(t>=PT_MAX?'MAX':into+'/100 pts')+'  (+15/battle, +25/win)',240,63,12);
+ btn(20,80,440,40,SAVE.pass.prem?'👑 Premium track unlocked':'👑 Unlock Premium track  💰1500',()=>{if(SAVE.pass.prem)return;if(SAVE.gold<1500){toast('Need 1500 gold');return}SAVE.gold-=1500;SAVE.pass.prem=1;save();toast('Premium unlocked!')},SAVE.pass.prem?'#555':'#c8a000',15);
+ scBegin(130,722,PT_MAX*70+10);
+ for(let k=1;k<=PT_MAX;k++){let y=136+(k-1)*70;if(y+66<scy+130||y>scy+722)continue;let ok=t>=k;RR(10,y,460,64,10,ok?'#273154':'#1b2038',ok?'#6a9':'#445');T('T'+k,34,y+32,16,ok?'#ffd84a':'#789');T(rwText(passRw(k)),64,y+20,12,'#fff','left');T('👑 '+rwText(passPrem(k)),64,y+46,11,SAVE.pass.prem?'#ffd84a':'#678','left',false);
+  btn(330,y+6,64,52,SAVE.pass.c[k]?'✔':'Free',()=>claimPass(k,0),ok&&!SAVE.pass.c[k]?'#2e9e4f':'#444',12);btn(400,y+6,64,52,SAVE.pass.p[k]?'✔':'👑',()=>claimPass(k,1),ok&&SAVE.pass.prem&&!SAVE.pass.p[k]?'#c8a000':'#444',12)}
+ scEnd()}
+function dRoad(){dBg();T('TROPHY ROAD',240,28,26,'#ffd84a');back();T('🏆 '+SAVE.tro+' • Arena: '+theme().n,240,64,14,'#cde');
+ scBegin(86,722,ROAD.length*70+10);ROAD.forEach((r,k)=>{let y=92+k*70,ok=SAVE.tro>=r.t;RR(10,y,460,64,10,ok?'#273154':'#1b2038',SAVE.road[r.t]?'#4a4':(ok?'#ffd84a':'#445'));T('🏆 '+r.t,70,y+22,16,ok?'#ffd84a':'#789');T(TH[Math.min(7,Math.floor(r.t/300))].n,70,y+46,10,'#789',null,false);T(rwText(r),240,y+32,13,'#fff','left');
+  btn(366,y+8,96,48,SAVE.road[r.t]?'✔':'Claim',()=>claimRoad(r),ok&&!SAVE.road[r.t]?'#2e9e4f':'#444',13)});scEnd()}
+function dSpin(){dBg();spinDaily();T('DAILY SPIN',240,30,26,'#ffd84a');back();T('Tokens: '+SAVE.spin.tok+'   (1 free daily • +1 every 3 wins)',240,70,13,'#cde');
+ let cx=240,cy=340,R=170,cols=['#e8452c','#e8a020','#2e9e4f','#3b7de0','#7a3be0','#c33','#16a3a3','#c8a000'];
+ SEG.forEach((s,i)=>{let a0=SP.a+i*Math.PI/4-Math.PI/2,a1=a0+Math.PI/4;g.beginPath();g.moveTo(cx,cy);g.arc(cx,cy,R,a0,a1);g.closePath();g.fillStyle=cols[i];g.fill();g.strokeStyle='#fff';g.lineWidth=2;g.stroke();
+  g.save();g.translate(cx,cy);g.rotate(a0+Math.PI/8);T(s.l,R*.62,0,15,'#fff');g.restore()});
+ g.fillStyle='#fff';g.beginPath();g.arc(cx,cy,26,0,7);g.fill();T('🎡',cx,cy,24);
+ g.fillStyle='#ffd84a';g.beginPath();g.moveTo(cx-18,cy-R-22);g.lineTo(cx+18,cy-R-22);g.lineTo(cx,cy-R+12);g.closePath();g.fill();g.strokeStyle='#000';g.lineWidth=2;g.stroke();
+ btn(100,570,280,70,SP.on?'Spinning…':'🎡 SPIN',startSpin,SP.on||SAVE.spin.tok<=0?'#555':'#e8452c',26)}
+function dChallenge(){dBg();let m=dailyMod(),done=SAVE.daily.day==today();T('DAILY CHALLENGE',240,30,26,'#ffd84a');back();
+ RR(20,90,440,220,16,'#273154','#ffd84a',3);T('⚡',240,140,50);T(m.n,240,200,28,'#ffd84a');T(m.ds,240,240,15,'#fff',null,false);T('Applies to BOTH sides. No trophy change.',240,274,12,'#9ab',null,false);
+ T(done?'✔ Bonus claimed today':'Win for 300💰 + 🪙 Silver chest!',240,350,16,done?'#6f6':'#ffe27a');
+ btn(60,390,170,70,'⚔️ PLAY',()=>startBattle(false,{daily:1}),'#e8452c',24);btn(250,390,170,70,'🤖 AUTO',()=>startBattle(true,{daily:1}),'#7a3be0',22)}
+function dStats(){dBg();T('STATS & HISTORY',240,28,24,'#ffd84a');back();let st=SAVE.stat,wr=SAVE.games?Math.round(SAVE.wins/SAVE.games*100):0;
+ scBegin(56,722,420+SAVE.hist.length*46+260);let y=64;RR(10,y,460,200,12,'#273154','#445');
+ [['Battles',SAVE.games],['Wins',SAVE.wins+' ('+wr+'%)'],['3-crown wins',SAVE.three],['Towers destroyed',st.tow],['Damage dealt',st.dmg],['Troops deployed',st.dep],['Spells cast',st.spc],['Trophies',SAVE.tro]].forEach((r,i)=>{T(r[0],24,y+20+i*23,14,'#cde','left');T(String(r[1]),456,y+20+i*23,14,'#ffd84a','right')});y+=214;
+ T('MOST USED CARDS',240,y+4,13,'#cde');y+=16;let top=Object.keys(SAVE.mast||{}).map(k=>({id:+k,n:SAVE.mast[k]})).sort((a,b)=>b.n-a.n).slice(0,5);
+ top.forEach(o=>{RR(10,y,460,36,8,'#223','#445');T(CARDS[o.id].e+' '+CARDS[o.id].n,22,y+18,14,'#fff','left');T('★'.repeat(masteryLv(o.id))+'  '+o.n+' uses',456,y+18,13,'#ffd84a','right');y+=40});if(!top.length)T('Play some battles!',240,y+14,12,'#9ab',null,false);y+=20;
+ T('RECENT BATTLES',240,y,13,'#cde');y+=14;SAVE.hist.forEach(h=>{RR(10,y,460,40,8,'#223',h.w===true?'#4a4':h.w===false?'#a44':'#888');T((h.w===true?'🏆 WIN':h.w===false?'💀 LOSS':'🤝 DRAW')+'  '+h.pc+'-'+h.ac+'  •  '+h.m,20,y+14,12,'#fff','left');T(new Date(h.t).toLocaleString()+'  •  '+h.dmg+' dmg',20,y+31,10,'#9ab','left',false);y+=44});
+ if(!SAVE.hist.length)T('No battles yet',240,y+14,12,'#9ab',null,false);scEnd()}
+function dProfile(){dBg();T('PROFILE & TITLES',240,28,24,'#ffd84a');back();let k=kl();btn(340,70,130,44,'✨ Ascend x'+(SAVE.pres||0),ascend,kl()>=8?'#c8a000':'#555',13);
+ g.fillStyle='#ffc933';g.beginPath();g.arc(60,98,32,0,7);g.fill();g.strokeStyle='#fff';g.lineWidth=3;g.stroke();T(k,60,98,28,'#432');T('Builder',110,82,20,'#fff','left');T('Title: '+(SAVE.title||'Rookie'),110,106,14,'#ffd84a','left');T('🏆 '+SAVE.tro+'  •  Rank #'+rankOf()+(SAVE.clan.id>=0?'  •  '+WD().clans[SAVE.clan.id].n:''),110,128,12,'#cde','left',false);
+ scBegin(150,722,TITLES.length*60+KRW.length*60+60);TITLES.forEach((t,i)=>{let y=156+i*60,ok=!!t.f();RR(10,y,460,54,10,ok?'#273154':'#1b2038',SAVE.title==t.n?'#ffd84a':'#445');T(t.n,22,y+18,15,ok?'#fff':'#789','left');T(t.d,22,y+38,11,'#9ab','left',false);
+  btn(350,y+7,110,40,SAVE.title==t.n?'Equipped':(ok?'Equip':'🔒'),()=>{if(ok){SAVE.title=t.n;save()}else toast('Locked: '+t.d)},SAVE.title==t.n?'#555':(ok?'#2e9e4f':'#444'),12)});kingRewards();scEnd()}
+try{spinDaily()}catch(e){}
+
+
+const cotd=()=>(Math.floor(Date.now()/864e5)*7+3)%CARDS.length;
+function addMail(title,body,rw){SAVE.inbox.unshift({t:Date.now(),title,body,rw:rw||null,c:rw?0:1});SAVE.inbox=SAVE.inbox.slice(0,30);save()}
+function claimMail(m){if(m.c||!m.rw)return;m.c=1;toast(giveReward(m.rw));save()}
+function mailAlert(){return SAVE.inbox.some(m=>!m.c&&m.rw)}
+function mineRate(){return 6*SAVE.mine.lv}
+function mineCap(){return mineRate()*480}
+function mineTick(){let m=SAVE.mine,now=Date.now();m.st=Math.min(mineCap(),m.st+mineRate()*Math.max(0,(now-m.last)/60000));m.last=now}
+function hubAlert(){mineTick();return loginState().can||passClaimable()||roadClaimable()||SAVE.spin.tok>0||SAVE.spin.day!=today()||SAVE.daily.day!=today()||mailAlert()||SAVE.mine.st>=mineCap()*.25}
+const WQ=[{k:'win',t:'Win 15 battles',n:15,r:600},{k:'play',t:'Deploy 250 cards',n:250,r:500},{k:'tower',t:'Destroy 40 towers',n:40,r:600},{k:'war',t:'Do 3 war attacks',n:3,r:700},{k:'trade',t:'Make 15 market trades',n:15,r:500,ch:'silver'},{k:'don',t:'Donate 50 cards',n:50,r:600}];
+const wkKey=()=>Math.floor(Date.now()/6048e5);
+function wqd(){if(!SAVE.wk||SAVE.wk.wk!=wkKey())SAVE.wk={wk:wkKey(),p:{},c:{}}}
+const CGT=[{k:'win',t:'Win 2 battles',n:2,pts:20},{k:'don',t:'Donate 5 cards',n:5,pts:20},{k:'play',t:'Deploy 30 cards',n:30,pts:20},{k:'war',t:'Do a war attack',n:1,pts:40},{k:'trade',t:'Make 3 market trades',n:3,pts:20}];
+function cgd(){let d=today();if(SAVE.cg.day!=d){SAVE.cg.day=d;SAVE.cg.p={};SAVE.cg.d={}}}
+function cgAdd(k,n){if(SAVE.clan.id<0)return;cgd();let t=CGT.find(x=>x.k==k);if(!t)return;SAVE.cg.p[k]=(SAVE.cg.p[k]||0)+n;if(SAVE.cg.p[k]>=t.n&&!SAVE.cg.d[k]){SAVE.cg.d[k]=1;SAVE.cg.cc+=t.pts;toast('Clan Games: +'+t.pts+' chest points');WD().clans[SAVE.clan.id].xp+=t.pts}}
+function openClanChest(){if(SAVE.cg.cc<100){toast('Need 100 points');return}SAVE.cg.cc-=100;toast('Clan chest: '+giveReward({g:300,ch:'silver',cp:{n:8,rar:'r'}}));save()}
+function evolve(id){let l=lvl(id);if(l<10){toast('Reach level 10 first');return}if(SAVE.evo[id]){toast('Already evolved');return}if((SAVE.cp[id]||0)<150){toast('Need 150 copies');return}if(SAVE.gold<5000){toast('Need 5000 gold');return}SAVE.gold-=5000;SAVE.cp[id]-=150;SAVE.evo[id]=1;save();toast('✨ '+CARDS[id].n+' evolved! +25% stats');snd(900,.3,'triangle')}
+const ALR={c:[{g:200},{g:400,ch:'silver'}],r:[{g:400},{g:800,ch:'gold'}],e:[{g:800},{g:1500,ch:'gold'}],l:[{g:1500},{g:3000,ch:'magic'}]};
+function albumMs(){let M=[];'crel'.split('').forEach(r=>{let tot=CARDS.filter(c=>c.rar==r).length,have=CARDS.filter((c,i)=>c.rar==r&&SAVE.un.includes(i)).length;[.5,1].forEach((p,pi)=>M.push({k:r+Math.round(p*100),t:RN[r]+' cards '+Math.round(p*100)+'%',have,need:Math.ceil(tot*p),rw:ALR[r][pi]}))});
+ [.25,.5,.75,1].forEach(p=>M.push({k:'a'+Math.round(p*100),t:'Whole collection '+Math.round(p*100)+'%',have:SAVE.un.length,need:Math.ceil(CARDS.length*p),rw:{g:Math.round(2000*p),ch:p==1?'magic':'gold'}}));return M}
+function dAlbum(){dBg();T('CARD ALBUM',240,26,24,'#ffd84a');back();let M=albumMs();T(SAVE.un.length+'/'+CARDS.length+' cards collected',240,58,13,'#cde');
+ scBegin(72,722,Math.ceil(CARDS.length/12)*38+M.length*62+40);
+ CARDS.forEach((c,i)=>{let x=14+(i%12)*38,y=78+Math.floor(i/12)*38,own=SAVE.un.includes(i);g.globalAlpha=own?1:.25;T(c.e,x+18,y+18,22);g.globalAlpha=1;if(own){g.strokeStyle=RC[c.rar];g.lineWidth=1;g.strokeRect(x+1,y+1,34,34)}});
+ let y=78+Math.ceil(CARDS.length/12)*38+10;
+ M.forEach(m=>{let ok=m.have>=m.need,c=SAVE.album.c[m.k];RR(10,y,460,56,10,ok?'#273154':'#1b2038',c?'#4a4':'#445');T(m.t,20,y+16,13,'#fff','left');RR(20,y+30,230,10,5,'#111');RR(20,y+30,230*Math.min(1,m.have/m.need),10,5,ok?'#4d4':'#4af');T(Math.min(m.have,m.need)+'/'+m.need,256,y+35,10,'#cde','left');T(rwText(m.rw),20,y+48,10,'#ffe27a','left',false);
+  btn(362,y+8,98,40,c?'✔':(ok?'Claim':'🔒'),()=>{if(ok&&!c){SAVE.album.c[m.k]=1;toast(giveReward(m.rw));save()}},ok&&!c?'#2e9e4f':'#444',12);y+=62});scEnd()}
+function plByName(n){return WD().players.find(p=>p.n==n)}
+function frOnline(n){let h=0;for(let c of n)h=(h*31+c.charCodeAt(0))%97;return (h+Math.floor(Date.now()/600000))%3!=0}
+function sendGift(n){let F=SAVE.fr;if(F.gift.day!=today())F.gift={day:today(),sent:{}};if(F.gift.sent[n])return;F.gift.sent[n]=1;SAVE.gold+=10;toast('Gift sent! +10💰');if(Math.random()<.6)addMail(n+' sent you a gift','Thanks for the gift! Here is one back.',{g:30+Math.floor(Math.random()*40)});save()}
+function dFriends(){dBg();T('FRIENDS',240,28,26,'#ffd84a');back();let F=SAVE.fr;if(F.gift.day!=today())F.gift={day:today(),sent:{}};
+ let sug=WD().players.filter(p=>!F.list.includes(p.n)).sort((a,b)=>Math.abs(a.t-SAVE.tro)-Math.abs(b.t-SAVE.tro)).slice(0,6);
+ scBegin(56,722,(F.list.length+sug.length)*70+140);let y=62;T('YOUR FRIENDS ('+F.list.length+'/20)',240,y+4,13,'#cde');y+=18;
+ F.list.forEach(n=>{let p=plByName(n);RR(10,y,460,64,10,'#273154','#445');g.fillStyle=frOnline(n)?'#4d4':'#777';g.beginPath();g.arc(26,y+32,6,0,7);g.fill();T(n,40,y+20,14,'#fff','left');T(p?('🏆 '+p.t+(p.c>=0?' • '+WD().clans[p.c].n:'')):'',40,y+44,11,'#9ab','left',false);
+  let sent=F.gift.sent[n];btn(260,y+10,66,44,sent?'✔':'🎁',()=>sendGift(n),sent?'#555':'#2e9e4f',14);btn(332,y+10,66,44,'⚔',()=>startBattle(false,{friendly:p||{n,p:3}}),'#c33',14);btn(404,y+10,58,44,'✖',()=>{F.list=F.list.filter(x=>x!=n);save()},'#a44',13);y+=70});
+ if(!F.list.length){T('No friends yet – add some below',240,y+14,12,'#9ab',null,false);y+=40}
+ y+=6;T('SUGGESTED PLAYERS',240,y,13,'#cde');y+=14;
+ sug.forEach(p=>{RR(10,y,460,56,10,'#273154','#445');T(p.n,24,y+20,14,'#fff','left');T('🏆 '+p.t,24,y+40,11,'#9ab','left',false);btn(350,y+7,110,42,'Add',()=>{if(F.list.length>=20){toast('Friend list full');return}F.list.push(p.n);save();toast(p.n+' added!')},'#3b7de0',14);y+=62});scEnd()}
+function tourEnter(){let t=SAVE.tour;if(t.st)return;if(SAVE.gold<100){toast('Entry costs 100 gold');return}SAVE.gold-=100;let ps=WD().players.slice().sort((a,b)=>Math.abs(a.t-SAVE.tro)-Math.abs(b.t-SAVE.tro)).slice(0,24);t.st=1;t.rd=0;t.opps=shuffle(ps).slice(0,3).map(p=>({n:p.n,p:p.p,t:p.t}));save()}
+function tourEnd(w){let t=SAVE.tour;if(w===true){t.rd++;if(t.rd>=3){t.st=0;SAVE.tourWins=(SAVE.tourWins||0)+1;S.tourMsg='🏆 CHAMPION! '+giveReward({g:1000,ch:'magic'})}else S.tourMsg='Round won! Next: '+t.opps[t.rd].n}else{let g_=100*t.rd;SAVE.gold+=g_;S.tourMsg='Eliminated in round '+(t.rd+1)+(g_?'  +'+g_+'💰':'');t.st=0}}
+function dTour(){dBg();T('TOURNAMENT',240,28,26,'#ffd84a');back();let t=SAVE.tour;T('3-round knockout vs players near your trophies',240,66,12,'#cde',null,false);T('🏆 Titles won: '+(SAVE.tourWins||0),240,88,13,'#ffe27a');
+ for(let r=0;r<3;r++){let y=120+r*110,cur=t.st&&t.rd==r,done=t.st&&t.rd>r,o=t.opps[r];RR(30,y,420,92,14,done?'#1d4a2c':'#273154',cur?'#ffd84a':'#445',cur?4:2);T(['Quarter-final','Semi-final','FINAL'][r],50,y+22,16,cur?'#ffd84a':'#cde','left');
+  T(t.st&&o?('vs '+o.n+'  (lvl '+o.p+')'):'vs ???',50,y+54,18,'#fff','left');T(['💰100 if you lose here','+200💰','🏆 1000💰 + 🔮 Magic chest'][r],50,y+76,11,'#9ab','left',false);if(done)T('✔',420,y+46,28,'#6f6')}
+ if(!t.st)btn(100,470,280,64,'🏟️ ENTER  💰100',tourEnter,SAVE.gold>=100?'#e8452c':'#555',22);
+ else{btn(40,470,200,64,'⚔️ FIGHT',()=>startBattle(false,{tour:t.opps[t.rd]}),'#e8452c',22);btn(250,470,190,64,'🤖 AUTO',()=>startBattle(true,{tour:t.opps[t.rd]}),'#7a3be0',20)}}
+const BUN=[{id:'com',n:'Common Pack',e:'📦',price:250,rw:{cp:{n:60,rar:'c'}}},{id:'rar',n:'Rare Bundle',e:'🎁',price:350,rw:{cp:{n:18,rar:'r'},ch:'wood'}},{id:'epi',n:'Epic Bundle',e:'💜',price:700,rw:{cp:{n:8,rar:'e'},ch:'silver'}},{id:'leg',n:'Legend Bundle',e:'🌟',price:2200,rw:{cp:{n:3,rar:'l'},ch:'gold'}}];
+function dBundles(){dBg();T('BUNDLES',240,28,26,'#ffd84a');back();if(SAVE.bun.day!=today())SAVE.bun={day:today(),b:{}};let fl=Math.floor(Date.now()/864e5)%BUN.length,left=864e5-(Date.now()-new Date().setHours(0,0,0,0)),hh=Math.floor(left/36e5),mm=Math.floor(left/6e4)%60;
+ T('⚡ Flash sale: '+BUN[fl].n+' -40% • ends in '+hh+'h '+mm+'m',240,66,12,'#ffe27a');
+ BUN.forEach((b,i)=>{let y=90+i*130,pr=i==fl?Math.round(b.price*.6):b.price,bought=SAVE.bun.b[b.id];RR(10,y,460,118,14,'#273154',i==fl?'#ffd84a':'#445',i==fl?3:2);T(b.e,60,y+50,44);T(b.n,120,y+26,18,'#fff','left');T(rwText(b.rw),120,y+52,12,'#cde','left');T('Once per day',120,y+74,10,'#789','left',false);
+  if(i==fl)T('💰'+b.price,120,y+96,12,'#f77','left');btn(330,y+34,130,50,bought?'Bought ✔':'💰 '+pr,()=>{if(bought)return;if(SAVE.gold<pr){toast('Need '+pr+' gold');return}SAVE.gold-=pr;SAVE.bun.b[b.id]=1;toast(giveReward(b.rw));save()},bought?'#555':'#e8a020',16)})}
+const EMO=[['😀',0],['😎',0],['👍',0],['🔥',0],['😂',0],['😭',0],['🤔',100],['😴',100],['🥳',200],['🤯',200],['👏',150],['💀',250],['🫡',250],['😈',300],['🥶',300],['🤑',400],['👑',500],['🦄',600]];
+const SKINS=[{id:'classic',n:'Classic',k:'👑',p:'🏰',price:0},{id:'fire',n:'Inferno',k:'🔥',p:'🌋',price:600},{id:'ice',n:'Frost',k:'❄️',p:'🏔️',price:600},{id:'candy',n:'Sweet',k:'🍭',p:'🧁',price:800},{id:'gold',n:'Golden',k:'🏆',p:'🏯',price:1200},{id:'dark',n:'Shadow',k:'🌑',p:'🏴',price:1200},{id:'space',n:'Cosmic',k:'🌌',p:'🛸',price:1500}];
+let cx_=0,esl=0;
+function dCosmetics(){dBg();T('COSMETICS',240,26,24,'#ffd84a');back();T('💰 '+SAVE.gold,430,26,14,'#ffe27a');tabs(['😀 Emotes','🏰 Towers','🏟 Arenas'],cx_,i=>cx_=i,54);
+ if(cx_==0){T('Battle emotes (tap a slot, then an emote)',240,104,12,'#cde',null,false);SAVE.emo.eq.forEach((e,i)=>{hbox(14+i*76,116,70,60,()=>{esl=i});RR(14+i*76,116,70,60,10,'#273154',esl==i?'#ffd84a':'#445',esl==i?4:2);T(e,49+i*76,146,32)});
+  scBegin(186,722,Math.ceil(EMO.length/4)*96+10);EMO.forEach((o,i)=>{let x=10+(i%4)*118,y=192+Math.floor(i/4)*96,own=SAVE.emo.own.includes(o[0]);RR(x,y,110,88,10,'#273154',own?'#4a4':'#445');T(o[0],x+55,y+32,34);T(own?'Owned':'💰'+o[1],x+55,y+68,13,own?'#6f6':'#ffe27a');
+   hbox(x,y,110,88,()=>{if(own){SAVE.emo.eq[esl]=o[0];save()}else if(SAVE.gold>=o[1]){SAVE.gold-=o[1];SAVE.emo.own.push(o[0]);SAVE.emo.eq[esl]=o[0];save();toast('Emote bought!')}else toast('Need '+o[1]+' gold')})});scEnd()}
+ else if(cx_==1){scBegin(100,722,SKINS.length*76+10);SKINS.forEach((s,i)=>{let y=106+i*76,own=SAVE.skin.own.includes(s.id),eq=SAVE.skin.eq==s.id;RR(10,y,460,68,12,'#273154',eq?'#ffd84a':'#445');T(s.k+'  '+s.p,60,y+34,28);T(s.n,130,y+34,16,'#fff','left');
+   btn(340,y+10,120,48,eq?'Equipped':(own?'Equip':'💰'+s.price),()=>{if(own){SAVE.skin.eq=s.id;save()}else if(SAVE.gold>=s.price){SAVE.gold-=s.price;SAVE.skin.own.push(s.id);SAVE.skin.eq=s.id;save();toast(s.n+' skin unlocked!')}else toast('Need '+s.price+' gold')},eq?'#555':(own?'#2e9e4f':'#e8a020'),13)});scEnd()}
+ else{scBegin(100,722,9*76+10);T('Auto = arena follows your trophies',240,112,12,'#cde',null,false);[{n:'Auto (by trophies)'}].concat(TH).forEach((a,i)=>{let y=124+i*76,ai=i-1,ok=ai<0||SAVE.tro>=ai*300,eq=SAVE.arena==ai;RR(10,y,460,68,12,'#273154',eq?'#ffd84a':'#445');T(a.t||'🎲',46,y+34,28);T(a.n,90,y+26,15,'#fff','left');T(ai<0?'':(ok?'Unlocked':'🔒 '+ai*300+' trophies'),90,y+48,11,ok?'#6f6':'#9ab','left',false);
+   btn(340,y+10,120,48,eq?'Selected':(ok?'Select':'🔒'),()=>{if(ok){SAVE.arena=ai;save()}},eq?'#555':(ok?'#2e9e4f':'#444'),13)});scEnd()}}
+function analyzeDeck(){let d=SAVE.deck.map(i=>CARDS[i]),n=d.length||1,avg=d.reduce((a,c)=>a+c.c,0)/n;
+ let m={avg,spells:d.filter(c=>c.spell).length,blds:d.filter(c=>c.bld).length,air:d.filter(c=>!c.spell&&!c.noair).length,tank:d.filter(c=>!c.spell&&(c.hp*(c.cnt||1)>=1500||c.bo)).length,rng:d.filter(c=>!c.spell&&c.rg>=60).length,swarm:d.filter(c=>c.cnt>=3).length,win:d.filter(c=>c.bo).length,cyc:d.map(c=>c.c).sort((a,b)=>a-b).slice(0,4).reduce((a,b)=>a+b,0)};
+ let s=50,tips=[];if(avg>=3&&avg<=4)s+=15;else{s-=8;tips.push(avg>4?'Deck is expensive – add cheap cards.':'Deck is very cheap – add a heavy hitter.')}
+ if(m.spells>=1&&m.spells<=2)s+=10;else{s-=5;tips.push(m.spells?'Too many spells.':'Add at least one spell.')}
+ if(m.air>=2)s+=10;else{s-=15;tips.push('Weak vs air – add anti-air cards (ranged, flying).')}
+ if(m.win>=1)s+=10;else{s-=10;tips.push('No win condition – add a building-targeting troop.')}
+ if(m.tank>=1)s+=8;else tips.push('Add a tank to absorb damage.');if(m.rng>=1)s+=8;else tips.push('Add a ranged support troop.');if(m.blds>=1)s+=4;else tips.push('A defensive building helps vs rushes.');
+ if(n<8)tips.unshift('Your deck has only '+n+' cards!');m.score=Math.max(0,Math.min(100,s));m.tips=tips;return m}
+function dDeckInfo(){dBg();T('DECK ANALYZER',240,26,24,'#ffd84a');back('cards');let m=analyzeDeck();
+ SAVE.deck.forEach((id,i)=>{let x=10+i*58;RR(x,56,54,50,8,'#2c3550',RC[CARDS[id].rar]);T(CARDS[id].e,x+27,78,24);T(CARDS[id].c,x+27,97,11,'#e6f')});
+ RR(20,120,440,26,13,'#111');RR(20,120,440*m.score/100,26,13,m.score>=70?'#4d4':m.score>=45?'#ec4':'#e55');T('Deck score '+m.score+'/100',240,133,15);
+ [['Avg elixir',m.avg.toFixed(1)],['4-card cycle',m.cyc],['Spells',m.spells],['Buildings',m.blds],['Anti-air units',m.air],['Tanks',m.tank],['Ranged',m.rng],['Swarms',m.swarm],['Win conditions',m.win]].forEach((r,i)=>{let x=20+(i%3)*150,y=170+Math.floor(i/3)*60;RR(x,y,140,52,10,'#273154','#445');T(r[0],x+70,y+16,11,'#cde');T(String(r[1]),x+70,y+38,18,'#ffd84a')});
+ T('TIPS',240,372,14,'#cde');m.tips.forEach((t,i)=>{RR(20,386+i*38,440,32,8,'#3a2a2a','#a55');T('⚠ '+t,32,402+i*38,12,'#fff','left',false)});if(!m.tips.length)T('✅ Great deck – balanced and flexible!',240,410,15,'#6f6');
+ btn(60,680,170,50,'🤖 Auto-build',()=>{autoDeck();toast('Best deck built!')},'#7a3be0',15);btn(250,680,170,50,'🃏 Cards',()=>go('cards'),'#3b7de0',15)}
+let WK={rar:'',typ:'',sel:-1};
+function wikiList(){return CARDS.map((c,i)=>i).filter(i=>{let c=CARDS[i];if(WK.rar&&c.rar!=WK.rar)return false;if(WK.typ=='spell'&&!c.spell)return false;if(WK.typ=='troop'&&(c.spell||c.bld))return false;if(WK.typ=='bld'&&!c.bld)return false;if(WK.typ=='air'&&!c.fly)return false;return true}).sort((a,b)=>CARDS[a].c-CARDS[b].c||a-b)}
+function dWiki(){dBg();T('CARD WIKI',240,26,24,'#ffd84a');back();
+ [['','All'],['c','Common'],['r','Rare'],['e','Epic'],['l','Legend']].forEach((o,i)=>btn(10+i*93,50,87,30,o[1],()=>{WK.rar=o[0]},WK.rar==o[0]?'#2e9e4f':'#445',11));
+ [['','All'],['troop','Troops'],['spell','Spells'],['bld','Builds'],['air','Air']].forEach((o,i)=>btn(10+i*93,88,87,30,o[1],()=>{WK.typ=o[0]},WK.typ==o[0]?'#2e9e4f':'#445',11));
+ let L=wikiList();scBegin(128,540,Math.ceil(L.length/4)*96+8);L.forEach((id,i)=>{let x=10+(i%4)*115,y=134+Math.floor(i/4)*96,lock=!SAVE.un.includes(id);hbox(x,y,105,88,()=>{WK.sel=id});cardFace(id,x,y,105,88,{lock,on:WK.sel==id,nolv:1});if(WK.sel==id)RR(x-2,y-2,109,92,12,null,'#fff',3)});scEnd();
+ RR(10,545,460,180,14,'rgba(10,12,30,.92)','#fff5');
+ if(WK.sel>=0){let c=CARDS[WK.sel],l=lvl(WK.sel),mm=mul(l);T(c.e,52,590,46);T(c.n,110,566,20,RC[c.rar],'left');T(RN[c.rar]+' • '+(c.spell?'Spell':c.bld?'Building':'Troop')+' • '+c.c+' elixir',110,590,12,'#cde','left');T(c.info,110,610,12,'#fff','left',false);
+  T(c.spell?('Damage '+Math.round(c.d*mm)+(c.k=='poison'?'/s':'')+'  Radius '+c.rad+(c.stun?'  Stun '+c.stun+'s':'')):('HP '+Math.round(c.hp*mm)+'  DMG '+Math.round(c.d*mm)+'  Range '+c.rg+'  Speed '+c.sp+(c.cnt>1?'  x'+c.cnt:'')),24,642,13,'#ffd','left');
+  let tags=[];if(c.fly)tags.push('✈ Flying');if(c.bo)tags.push('🎯 Buildings only');if(c.noair)tags.push('🚫 Ground only');if(c.spl)tags.push('💥 Splash');if(c.hs||c.stun)tags.push('💫 Stun');if(c.jump)tags.push('🦘 Jumps river');if(c.charge)tags.push('💨 Charge');if(c.ramp)tags.push('📈 Ramps up');if(c.any)tags.push('📍 Deploy anywhere');if(c.death||c.boom)tags.push('☠ Death effect');if(c.summon)tags.push('➕ Summons');
+  T(tags.join('  '),24,670,11,'#8cf','left',false);T('You own: '+(SAVE.un.includes(WK.sel)?'Lv'+l+' • '+(SAVE.cp[WK.sel]||0)+' copies • '+(((SAVE.mast||{})[WK.sel])||0)+' uses':'not unlocked'),24,700,12,'#cde','left',false)}
+ else T('Tap a card for full details',240,630,14,'#9ab')}
+function dMine(){dBg();mineTick();let m=SAVE.mine;T('GOLD MINE',240,28,26,'#ffd84a');back();T('Produces gold even while you are away',240,62,12,'#cde',null,false);
+ RR(30,90,420,200,16,'#273154','#ffd84a',3);T('⛏️',90+Math.sin(mt*4)*8,170,70);T('Level '+m.lv,300,130,24,'#ffd84a');T(mineRate()+' gold / min',300,162,16,'#fff');T('Storage: '+Math.floor(m.st)+' / '+mineCap(),300,192,13,'#cde');RR(60,250,360,16,8,'#111');RR(60,250,360*m.st/mineCap(),16,8,'#ffc933');
+ btn(60,320,360,64,'💰 COLLECT '+Math.floor(m.st),()=>{let g_=Math.floor(m.st);if(g_<1){toast('Nothing to collect yet');return}SAVE.gold+=g_;m.st-=g_;toast('+'+g_+' gold');save()},m.st>=1?'#2e9e4f':'#555',22);
+ let cost=Math.round(300*Math.pow(m.lv,1.7));btn(60,400,360,60,m.lv>=20?'MAX LEVEL':'⬆ Upgrade 💰'+cost,()=>{if(m.lv>=20)return;if(SAVE.gold<cost){toast('Need '+cost+' gold');return}SAVE.gold-=cost;mineTick();m.lv++;save();toast('Mine upgraded to level '+m.lv)},m.lv<20&&SAVE.gold>=cost?'#e8a020':'#555',20);
+ T('Storage fills in 8 hours. Collect regularly!',240,500,12,'#9ab',null,false)}
+let MG={on:false,cards:[],a:-1,b:-1,moves:0,found:0,wait:0};
+function mgStart(){if(SAVE.mem.day!=today()){SAVE.mem.day=today();SAVE.mem.left=3}if(SAVE.mem.left<=0){toast('No tries left today');return}SAVE.mem.left--;let es=shuffle(CARDS.map(c=>c.e).filter((e,i,a)=>a.indexOf(e)==i)).slice(0,6);MG={on:true,cards:shuffle(es.concat(es)).map(e=>({e,open:false,done:false})),a:-1,b:-1,moves:0,found:0,wait:0};save()}
+function mgTap(i){let c=MG.cards[i];if(!MG.on||MG.wait>0||c.open||c.done)return;c.open=true;snd(500+i*20,.05);if(MG.a<0){MG.a=i;return}MG.b=i;MG.moves++;let A=MG.cards[MG.a];if(A.e==c.e){A.done=c.done=true;MG.found++;MG.a=MG.b=-1;snd(900,.1,'triangle');if(MG.found>=6){MG.on=false;let g_=Math.max(30,220-MG.moves*10);SAVE.gold+=g_;SAVE.pass.pts+=10;if(MG.moves<SAVE.mem.best)SAVE.mem.best=MG.moves;toast('Solved in '+MG.moves+' moves! +'+g_+'💰');save()}}else MG.wait=.8}
+function mgUpd(dt){if(MG.wait>0){MG.wait-=dt;if(MG.wait<=0){for(let c of MG.cards)if(!c.done)c.open=false;MG.a=MG.b=-1}}}
+function dMemory(){dBg();T('MEMORY MATCH',240,28,26,'#ffd84a');back();if(SAVE.mem.day!=today()){SAVE.mem.day=today();SAVE.mem.left=3}T('Tries left today: '+SAVE.mem.left+'   •   Best: '+(SAVE.mem.best<99?SAVE.mem.best+' moves':'–')+'   •   Moves: '+MG.moves,240,66,13,'#cde');
+ if(MG.cards.length)MG.cards.forEach((c,i)=>{let x=20+(i%3)*150,y=100+Math.floor(i/3)*126;hbox(x,y,140,116,()=>mgTap(i));RR(x,y,140,116,14,c.done?'#1d4a2c':(c.open?'#273154':'#3b4a8a'),'#fff',2);T(c.open||c.done?c.e:'❓',x+70,y+58,c.open||c.done?52:44)});
+ else T('Find all 6 pairs in as few moves as possible!',240,300,15,'#cde');
+ btn(100,640,280,60,MG.on?'Playing…':'▶ START (uses 1 try)',()=>{if(!MG.on)mgStart()},MG.on||SAVE.mem.left<=0?'#555':'#2e9e4f',20)}
+function dInbox(){dBg();T('INBOX',240,28,26,'#ffd84a');back();scBegin(56,722,SAVE.inbox.length*86+10);
+ SAVE.inbox.forEach((m,i)=>{let y=62+i*86;RR(10,y,460,80,12,'#273154',m.c?'#445':'#ffd84a');T((m.c?'':'● ')+m.title,20,y+18,14,'#fff','left');T(m.body,20,y+40,11,'#9ab','left',false);T(new Date(m.t).toLocaleString(),20,y+64,10,'#678','left',false);
+  if(m.rw)btn(340,y+14,120,50,m.c?'Claimed':'Claim '+rwText(m.rw),()=>claimMail(m),m.c?'#555':'#2e9e4f',11)});
+ if(!SAVE.inbox.length)T('No messages',240,120,14,'#9ab',null,false);scEnd()}
+function dHub(){dBg();spinDaily();mineTick();T('MENU',240,26,24,'#ffd84a');back('home');let cd=CARDS[cotd()];T('🌟 Card of the Day: '+cd.e+' '+cd.n+'  (+25% gold if in deck)',240,52,11,'#ffe27a',null,false);
+ let md=MODES.findIndex(m=>m.prac),sv=MODES.findIndex(m=>m.surv);
+ const L=[['🎁','Daily Reward',()=>go('daily'),loginState().can],['🎫','Battle Pass',()=>go('pass'),passClaimable()],['🛣️','Trophy Road',()=>go('road'),roadClaimable()],['🎡','Daily Spin',()=>go('spin'),SAVE.spin.tok>0],['⚡','Daily Challenge',()=>go('challenge'),SAVE.daily.day!=today()],['🏟️','Tournament',()=>go('tour'),!SAVE.tour.st],
+ ['♾️','Survival Mode',()=>{let pm=SAVE.mode;SAVE.mode=sv;startBattle(false);SAVE.mode=pm},false],['🎯','Practice Mode',()=>{let pm=SAVE.mode;SAVE.mode=md;startBattle(false);SAVE.mode=pm},false],['📬','Inbox',()=>go('inbox'),mailAlert()],['⛏️','Gold Mine',()=>go('mine'),SAVE.mine.st>=mineCap()*.25],
+ ['👥','Friends',()=>go('friends'),false],['🛍️','Bundles',()=>go('bundles'),false],['🎨','Cosmetics',()=>go('cosmetics'),false],['📖','Card Album',()=>go('album'),false],['📚','Card Wiki',()=>go('wiki'),false],['🧪','Deck Analyzer',()=>go('deckinfo'),false],['🧩','Memory Game',()=>go('memory'),false],['📊','Stats & History',()=>go('stats'),false],['👤','Profile & Titles',()=>go('profile'),false],['🏪','Card Market',()=>go('market'),false],['💾','Save & Backup',()=>go('saves'),false]];
+ scBegin(62,790,Math.ceil(L.length/2)*104+14);L.forEach((o,i)=>{let x=10+(i%2)*236,y=68+Math.floor(i/2)*104;btn(x,y,224,92,'',o[2],'#273154',16);T(o[0],x+112,y+34,36);T(o[1],x+112,y+72,15);if(o[3]){g.fillStyle='#f33';g.beginPath();g.arc(x+206,y+16,10,0,7);g.fill();T('!',x+206,y+16,13)}});scEnd()}
+function claimAllFree(){if(loginState().can)claimLogin();for(let k=1;k<=ptier();k++){claimPass(k,0);if(SAVE.pass.prem)claimPass(k,1)}for(let r of ROAD)claimRoad(r);
+ for(let m of SAVE.inbox)claimMail(m);wqd();for(let q of WQ)if((SAVE.wk.p[q.k]||0)>=q.n&&!SAVE.wk.c[q.k]){SAVE.wk.c[q.k]=1;SAVE.gold+=q.r;if(q.ch)giveChest(q.ch)}
+ for(let m of albumMs())if(m.have>=m.need&&!SAVE.album.c[m.k]){SAVE.album.c[m.k]=1;giveReward(m.rw)}
+ for(let r of KRW)if(kl()>=r.l&&!SAVE.kingc[r.l])claimKing(r);mineTick();if(SAVE.mine.st>=1){SAVE.gold+=Math.floor(SAVE.mine.st);SAVE.mine.st=0}}
+const KRW=[];for(let l=2;l<=14;l++)KRW.push({l,g:100*l,ch:l%3==0?(l>=9?'gold':'silver'):null,cp:l%5==0?{n:10,rar:l==10?'l':'e'}:null});
+function claimKing(r){if(kl()<r.l||SAVE.kingc[r.l])return;SAVE.kingc[r.l]=1;let o={g:r.g};if(r.ch)o.ch=r.ch;if(r.cp)o.cp=r.cp;toast('King Lv '+r.l+': '+giveReward(o));save()}
+function kingRewards(){let y=156+TITLES.length*60+10;T('KING LEVEL REWARDS',240,y+4,14,'#cde');y+=20;KRW.forEach(r=>{let ok=kl()>=r.l,c=SAVE.kingc[r.l];RR(10,y,460,54,10,ok?'#273154':'#1b2038',c?'#4a4':'#445');T('King Lv '+r.l,22,y+18,14,ok?'#ffd84a':'#789','left');T(rwText(r),22,y+38,11,'#cde','left',false);btn(350,y+7,110,40,c?'✔':(ok?'Claim':'🔒'),()=>claimKing(r),ok&&!c?'#2e9e4f':'#444',12);y+=60})}
+function ascend(){if(kl()<8){toast('Reach King Level 8 to Ascend');return}if(!confirm('Ascend? King XP resets to 0 (cards, gold & trophies are kept). You get +5% gold forever and a reward!'))return;SAVE.pres=(SAVE.pres||0)+1;SAVE.xp=0;SAVE.kingc={};toast('✨ Ascended! '+giveReward({g:1000*SAVE.pres,ch:'magic'}));save()}
+try{if(SAVE.inbox.length==0&&SAVE.games==0)addMail('Welcome to Arena Clash!','A starter gift from the team. Good luck, Builder!',{g:200,ch:'wood'})}catch(e){}
+
+let last=performance.now();
+(function loop(n){let dt=Math.min(.05,(n-last)/1000);last=n;let st=(scr=='battle'&&S&&!S.over)?S.speed:1;for(let i=0;i<st;i++)update(dt);draw();requestAnimationFrame(loop)})(last);
+
+</script></body></html>
